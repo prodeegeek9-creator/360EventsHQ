@@ -6,8 +6,8 @@ import { CONFIG } from "../config.js";
 import { authLayout } from "./_auth-layout.js";
 
 const q = params();
-const invite = q.invite ? await db.findOne("workspace_members", { eq: { invite_token: q.invite } }) : null;
-const inviteWs = invite ? await db.get("workspaces", invite.workspace_id) : null;
+const invite = q.invite ? await db.findOne("workspace_members", { eq: { invite_token: q.invite } }).catch(() => null) : null; // anonymous lookup is demo-only; Supabase accepts by token after sign-up
+const inviteWs = invite ? await db.get("workspaces", invite.workspace_id).catch(() => null) : null;
 
 function step1() {
   authLayout(`
@@ -32,7 +32,7 @@ function step1() {
     const f = Object.fromEntries(new FormData(e.target));
     try {
       const user = await signUp(f);
-      if (invite) { await acceptInvite(user, q.invite); location.href = "dashboard.html"; return; }
+      if (q.invite) { await acceptInvite(user, q.invite); location.href = "dashboard.html"; return; }
       if (f.role === "planner") return step2(user);
       location.href = q.next || dashboardFor(user);
     } catch (err) { toast(err.message, "err"); }

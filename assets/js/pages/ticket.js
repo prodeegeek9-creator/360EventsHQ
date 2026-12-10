@@ -1,24 +1,19 @@
 // Ticket / guest pass. URL: ticket.html?code=<ticket code>  or  ticket.html?g=<guest id>
 // The QR holds the code that live.html scans (ticket code, or "G-<guest id>" for RSVP passes).
-import { db } from "../db.js";
+import * as api from "../api.js";
 import { $, esc, params, fmtDate, icon, icons, qrSvg, logo, empty, toast } from "../ui.js";
 import { CONFIG } from "../config.js";
 
 const q = params();
-let pass = null;
-if (q.code) {
-  const t = await db.findOne("tickets", { eq: { code: q.code.toUpperCase() } });
-  if (t) pass = { code: t.code, name: t.holder_name, label: t.seat, status: t.status === "checked_in" ? "Checked in" : t.status === "void" ? "Void" : "Valid", ev: await db.get("events", t.event_id) };
-} else if (q.g) {
-  const g = await db.get("guests", q.g);
-  if (g) pass = { code: "G-" + g.id, name: g.full_name + (g.plus_ones ? ` +${g.plus_ones}` : ""), label: [g.tier, g.table_number && `Table ${g.table_number}`].filter(Boolean).join(" · ") || "Guest", status: g.checked_in ? "Checked in" : g.rsvp_status === "attending" ? "Confirmed" : g.rsvp_status, ev: await db.get("events", g.event_id) };
-}
+const raw = q.code || q.g ? await api.pub.pass({ code: q.code, g: q.g }) : null;
+const STATUS = { checked_in: "Checked in", void: "Void", valid: "Valid", attending: "Confirmed" };
+const pass = raw && { ...raw, label: raw.label || "Guest", status: STATUS[raw.status] || raw.status, ev: raw.event };
 document.body.style.background = "#0b1120";
 if (!pass || !pass.ev) {
   document.body.innerHTML = `<div class="de-wrap center" style="color:#fff">${logo(true)}${empty("Pass not found. Check the link in your WhatsApp or email.")}</div>`;
 } else {
   const e = pass.ev;
-  const site = await db.findOne("event_sites", { eq: { event_id: e.id } });
+  const site = (await api.pub.ticketEvent(e.slug))?.site;
   document.title = `${pass.name} – ${e.title}`;
   document.body.innerHTML = `<div style="max-width:420px;margin:0 auto;padding:26px 18px">
     <div class="center mb16">${logo(true)}</div>

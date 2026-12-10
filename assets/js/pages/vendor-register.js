@@ -84,7 +84,7 @@ function render() {
       <div class="de-grid g3"><label class="de-field"><span>Bank</span><select name="bank_name" required>${["Access Bank", "GTBank", "First Bank", "Zenith Bank", "UBA", "Kuda", "Opay", "Moniepoint", "Wema Bank", "Fidelity Bank", "Stanbic IBTC", "Sterling Bank"].map((b) => `<option ${d.bank_name === b ? "selected" : ""}>${b}</option>`).join("")}</select></label>
         <label class="de-field"><span>Account number</span><input name="account_number" required pattern="\\d{10}" title="10-digit NUBAN" value="${v("account_number")}"></label>
         <label class="de-field"><span>Account name</span><input name="account_name" required value="${v("account_name")}"></label></div>${nav()}</form>`;
-    $$("[data-up]").forEach((i) => (i.onchange = async () => { if (i.files[0]) { d[i.dataset.up] = await upload(i.files[0]); save(); i.nextElementSibling.textContent = "✓ Uploaded"; } }));
+    $$("[data-up]").forEach((i) => (i.onchange = async () => { if (i.files[0]) { d[i.dataset.up] = await upload(i.files[0], "kyc"); save(); i.nextElementSibling.textContent = "✓ Uploaded"; } }));
   } else if (step === 6) {
     const cat = CATEGORIES.find((c) => c.id === d.category);
     B.innerHTML = `<h2 class="de-h3">Review & submit</h2>
@@ -131,10 +131,10 @@ async function next(f) {
   save(); step++; render(); scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function upload(file) {
+async function upload(file, bucket = "vendor-media") {
   if (file.size > 5e6) { toast("Max 5MB per file", "err"); throw new Error("too big"); }
-  if (db.mode === "demo" && file.size > 4e5) return await shrink(file);
-  return db.uploadFile(file, file.type.startsWith("image/") ? "vendor-media" : "kyc");
+  if (db.mode === "demo" && file.size > 4e5 && file.type.startsWith("image/")) return await shrink(file);
+  return db.uploadFile(file, bucket);
 }
 // demo mode keeps files in localStorage, so downscale big photos first
 function shrink(file) {

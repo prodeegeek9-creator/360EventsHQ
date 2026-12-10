@@ -1,6 +1,5 @@
 // Ticket checkout (brief ticketing). URL: tickets.html?e=<event slug>[&t=<ticket type id>]
 // Pays with Flutterwave (Paystack fallback) via payments.js → api.buyTickets → orders + tickets → WF-18 delivery.
-import { db } from "../db.js";
 import { $, $$, esc, params, money, fmtDate, icon, icons, qrSvg, toast, renderPublicNav, renderFooter, empty, formData } from "../ui.js";
 import * as api from "../api.js";
 
@@ -8,17 +7,18 @@ const user = await renderPublicNav("tickets.html");
 const q = params();
 const main = document.createElement("main");
 document.body.appendChild(main);
-const ev = q.e ? await db.findOne("events", { eq: { slug: q.e } }) : null;
+const found = q.e ? await api.pub.ticketEvent(q.e) : null;
+const ev = found?.event;
 
 if (!ev) {
-  const evs = (await db.list("events", { eq: { ticketing_enabled: true } })).filter((e) => e.status !== "completed" && e.status !== "cancelled");
+  const evs = await api.pub.ticketedEvents();
   main.innerHTML = `<div class="de-wrap"><h1 class="de-h1">Events with tickets</h1><p class="muted mt8 mb24">Buy securely with card, bank transfer or USSD. Your QR ticket arrives on WhatsApp and email.</p>
     <div class="de-grid g3">${evs.map((e) => `<a class="de-vcard" href="tickets.html?e=${esc(e.slug)}"><div class="img" style="background-image:url('${esc(e.cover_url)}')"></div><div class="body"><b>${esc(e.title)}</b><div class="small muted">${fmtDate(e.date)} · ${esc(e.city)}</div></div></a>`).join("") || empty("No ticketed events right now.")}</div></div>`;
 } else if (!ev.ticketing_enabled) {
   main.innerHTML = `<div class="de-wrap">${empty("Tickets aren't on sale for this event.", `<a class="de-btn" href="site.html?s=${esc(ev.slug)}">Event website</a>`)}</div>`;
 } else {
-  const types = await db.list("ticket_types", { eq: { event_id: ev.id } });
-  const site = await api.siteForEvent(ev.id);
+  const types = found.ticketTypes;
+  const site = found.site;
   const cart = Object.fromEntries(types.map((t) => [t.id, t.id === q.t ? 1 : 0]));
   main.innerHTML = `<div style="height:240px;background:linear-gradient(180deg,rgba(11,17,32,.2),rgba(11,17,32,.85)),url('${esc(ev.cover_url)}') center/cover,#0b1120;display:flex;align-items:flex-end"><div class="de-wrap" style="padding:28px;color:#fff;width:100%"><h1 class="de-h1">${esc(ev.title)}</h1><p style="color:#cbd5e1">${fmtDate(ev.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${esc(ev.start_time || "")} · ${esc(ev.venue)}, ${esc(ev.city)}</p></div></div>
     <div class="de-wrap"><div class="de-grid" style="grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);align-items:start" id="wrap">

@@ -34,7 +34,8 @@ async function home(el) {
   const pend = bk.filter((b) => b.status === "requested"), up = bk.filter((b) => ["accepted", "deposit_paid"].includes(b.status) && daysUntil(b.event_date) >= 0).sort((a, b) => a.event_date.localeCompare(b.event_date));
   const held = bk.filter((b) => b.escrow_status === "held").reduce((s, b) => s + b.deposit_amount, 0);
   const released = bk.filter((b) => b.escrow_status === "released").reduce((s, b) => s + b.deposit_amount - (b.platform_fee || 0), 0);
-  const checks = [["Cover photo", !!v.cover_url], ["6+ portfolio photos", (v.gallery || []).length >= 6], ["About (100+ chars)", (v.about || "").length >= 100], ["3 packages", pkgs.length >= 3], ["Verification docs", !!(v.cac_number || v.id_type)], ["Payout account", !!v.account_number]];
+  const k = await api.kycFor(v.id);
+  const checks = [["Cover photo", !!v.cover_url], ["6+ portfolio photos", (v.gallery || []).length >= 6], ["About (100+ chars)", (v.about || "").length >= 100], ["3 packages", pkgs.length >= 3], ["Verification docs", !!(k.cac_number || k.id_type)], ["Payout account", !!k.account_number]];
   const pct = Math.round((checks.filter((c) => c[1]).length / checks.length) * 100);
   el.innerHTML = banner() + `
     <div class="de-grid g4"><div class="de-card de-stat"><span>New requests</span><b>${pend.length}</b><small class="mut">reply within 24h</small></div>
@@ -119,6 +120,7 @@ async function packages(el) {
 
 async function profile(el) {
   title("Listing");
+  const k = await api.kycFor(v.id);
   actions(`<a class="de-btn" href="vendor.html?id=${v.slug}" target="_blank">${icon("eye", 16)} Preview</a>`);
   el.innerHTML = banner() + `<form class="de-grid" style="grid-template-columns:1.4fr 1fr;align-items:start" id="pf">
     <div class="de-card de-form"><h3>Business</h3><label class="de-field"><span>Business name</span><input name="business_name" required value="${esc(v.business_name)}"></label>
@@ -131,9 +133,9 @@ async function profile(el) {
       <button class="de-btn primary">Save listing</button></div>
     <div class="de-col" style="gap:18px"><div class="de-card"><h3>Photos</h3><div style="height:140px;border-radius:12px;background:url('${esc(v.cover_url || "")}') center/cover var(--bg-soft)"></div><label class="de-field mt8"><span>Change cover</span><input type="file" accept="image/*" data-cover></label>
       <div class="de-row mt16" id="gl">${(v.gallery || []).map((g, i) => `<div style="position:relative;width:72px;height:72px;border-radius:9px;background:url('${esc(g)}') center/cover"><button type="button" class="de-icon-btn" data-rmg="${i}" style="position:absolute;top:2px;right:2px;width:22px;height:22px">×</button></div>`).join("")}</div><label class="de-field mt8"><span>Add photos</span><input type="file" accept="image/*" multiple data-gal></label></div>
-      <div class="de-card"><h3>Payouts</h3><div class="small">${esc(v.bank_name || "No bank")} · ${v.account_number ? "••••" + esc(String(v.account_number).slice(-4)) : "—"} · ${esc(v.account_name || "")}</div>
-        <div class="de-grid g2 mt8"><input name="bank_name" placeholder="Bank" value="${esc(v.bank_name || "")}"><input name="account_number" placeholder="Account number" pattern="\\d{10}" value="${esc(v.account_number || "")}"></div><input class="mt8" name="account_name" placeholder="Account name" value="${esc(v.account_name || "")}"></div>
-      <div class="de-card"><h3>Verification</h3><div class="small">Status: ${statusPill(v.status)}</div><div class="small mt8">CAC: ${esc(v.cac_number || "—")} · ID: ${esc(v.id_type || "—")}</div>${v.status === "rejected" ? `<button type="button" class="de-btn sm mt16" data-resubmit>Resubmit for review</button>` : ""}</div></div></form>`;
+      <div class="de-card"><h3>Payouts</h3><div class="small">${esc(k.bank_name || "No bank")} · ${k.account_number ? "••••" + esc(String(k.account_number).slice(-4)) : "—"} · ${esc(k.account_name || "")}</div>
+        <div class="de-grid g2 mt8"><input name="bank_name" placeholder="Bank" value="${esc(k.bank_name || "")}"><input name="account_number" placeholder="Account number" pattern="\\d{10}" value="${esc(k.account_number || "")}"></div><input class="mt8" name="account_name" placeholder="Account name" value="${esc(k.account_name || "")}"></div>
+      <div class="de-card"><h3>Verification</h3><div class="small">Status: ${statusPill(v.status)}</div><div class="small mt8">CAC: ${esc(k.cac_number || "—")} · ID: ${esc(k.id_type || "—")}</div>${v.status === "rejected" ? `<button type="button" class="de-btn sm mt16" data-resubmit>Resubmit for review</button>` : ""}</div></div></form>`;
   const up = (f) => db.uploadFile(f, "vendor-media");
   $("[data-cover]", el).onchange = async (e) => { if (e.target.files[0]) { await db.update("vendors", v.id, { cover_url: await up(e.target.files[0]) }); await reload(); profile(el); } };
   $("[data-gal]", el).onchange = async (e) => { const g = [...(v.gallery || [])]; for (const f of e.target.files) g.push(await up(f)); await db.update("vendors", v.id, { gallery: g.slice(0, 12) }); await reload(); profile(el); };
@@ -143,7 +145,9 @@ async function profile(el) {
     e.preventDefault(); const x = formData(e.target);
     x.faqs = String(x.faqs || "").split("\n").map((l) => l.split("|").map((s) => s.trim())).filter(([q, a]) => q && a).map(([q, a]) => ({ q, a }));
     x.years_experience = +x.years_experience || 0;
-    await db.update("vendors", v.id, x); await reload(); toast("Listing saved"); profile(el);
+    const { bank_name, account_number, account_name, ...listing } = x;
+    await api.saveKyc(v.id, { bank_name, account_number, account_name });
+    await db.update("vendors", v.id, listing); await reload(); toast("Listing saved"); profile(el);
   };
 }
 
@@ -172,6 +176,7 @@ async function reviews(el) {
 
 async function earnings(el) {
   title("Earnings");
+  const k = await api.kycFor(v.id);
   const bk = await db.list("bookings", { eq: { vendor_id: v.id } });
   const held = bk.filter((b) => b.escrow_status === "held"), rel = bk.filter((b) => b.escrow_status === "released");
   const fee = rel.reduce((s, b) => s + (b.platform_fee || 0), 0);
@@ -179,7 +184,7 @@ async function earnings(el) {
     <div class="de-card de-stat"><span>Released to you</span><b>${money(rel.reduce((s, b) => s + b.deposit_amount, 0) - fee)}</b><small class="mut">after ${CONFIG.PLATFORM_FEE_PERCENT}% fee (${money(fee)})</small></div>
     <div class="de-card de-stat"><span>Total booked value</span><b>${moneyShort(bk.filter((b) => !["declined", "cancelled"].includes(b.status)).reduce((s, b) => s + b.amount, 0))}</b><small class="mut">balances are paid to you directly</small></div></div>
     <div class="de-table-wrap mt24"><table class="de-table"><tr><th>Client</th><th>Event date</th><th>Total</th><th>Deposit</th><th>Escrow</th><th>Payout</th></tr>${bk.filter((b) => b.escrow_status !== "none").map((b) => `<tr><td>${esc(b.client_name)}</td><td>${fmtDate(b.event_date)}</td><td>${money(b.amount)}</td><td>${money(b.deposit_amount)}</td><td>${statusPill(b.escrow_status)}</td><td>${b.escrow_status === "released" ? `${money(b.deposit_amount - (b.platform_fee || 0))} · ${fmtDate(String(b.released_at).slice(0, 10))}` : b.escrow_status === "held" ? `Releases 48h after ${fmtDate(b.event_date)}` : "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="mut">No escrow payments yet.</td></tr>`}</table></div>
-    <p class="small muted mt16">Payouts go to ${esc(v.bank_name || "your bank")} ${v.account_number ? "••••" + esc(String(v.account_number).slice(-4)) : ""} via Flutterwave transfer (WF-19).</p>`;
+    <p class="small muted mt16">Payouts go to ${esc(k.bank_name || "your bank")} ${k.account_number ? "••••" + esc(String(k.account_number).slice(-4)) : ""} via Flutterwave transfer (WF-19).</p>`;
 }
 
 async function subscription(el) {

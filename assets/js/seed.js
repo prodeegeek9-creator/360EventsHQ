@@ -63,7 +63,7 @@ function vendor(id, business_name, category, city, rating, review_count, price_f
   };
 }
 
-buildSeed.VERSION = 3;
+buildSeed.VERSION = 5;
 export function buildSeed() {
   const W = "w_elegant"; // demo workspace (Chioma's planning business from the brief personas)
   const profiles = [
@@ -88,7 +88,6 @@ export function buildSeed() {
     { id: "wm_1", workspace_id: W, user_id: "u_chioma", role: "owner", status: "active", email: "chioma@demo.com", full_name: "Chioma Eze", phone: "+2348012345678" },
     { id: "wm_2", workspace_id: W, user_id: "u_tolu", role: "coordinator", status: "active", email: "tolu@demo.com", full_name: "Tolu Adebayo", phone: "+2348023456789" },
     { id: "wm_3", workspace_id: W, user_id: "u_ife", role: "finance", status: "active", email: "ife@demo.com", full_name: "Ife Musa", phone: "+2348034567890" },
-    { id: "wm_4", workspace_id: W, user_id: null, role: "checkin", status: "invited", email: "gate@elegantmoments.ng", full_name: "Gate team", phone: "" },
   ];
 
   const vendors = [
@@ -113,7 +112,7 @@ export function buildSeed() {
     vendor("v_palm_venue", "Palm Court Gardens", "venue", "Abuja", 4.8, 64, 650000, "venue2", { capacity: 400, facilities: ["Garden", "Parking", "Generator"] }),
     vendor("v_beat_masters", "Beat Masters Sound", "dj", "Port Harcourt", 4.6, 29, 85000, "dj"),
   ].map((v) => ({ ...v, workspace_id: null, listed: true, performance_score: Math.round(70 + v.rating * 5) }));
-  vendors.push({ ...vendor("v_new_bloom", "Petals by Kemi", "decoration", "Lagos", 0, 0, 90000, "flowers"), workspace_id: null, listed: true, verified: false, status: "pending", review_count: 0, cac_number: "RC-1849302", id_type: "NIN" });
+  vendors.push({ ...vendor("v_new_bloom", "Petals by Kemi", "decoration", "Lagos", 0, 0, 90000, "flowers"), workspace_id: null, listed: true, verified: false, status: "pending", review_count: 0 });
   // workspace-private directory entries (brief F05: planners keep their own vendor list)
   vendors.push({ id: "v_ws_generator", workspace_id: W, listed: false, business_name: "Baba Sule Generators", category: "rentals", city: "Lagos", phone: "+2348099990000", email: "", contact_name: "Sule", price_from: 80000, rating: 4.2, review_count: 0, status: "private", verified: false, performance_score: 82, notes: "Always on time; bring own diesel.", gallery: [], cover_url: "" });
   vendors.push({ id: "v_ws_ushers", workspace_id: W, listed: false, business_name: "Sharp Ushers Co.", category: "entertainment", city: "Lagos", phone: "+2348088880000", email: "", contact_name: "Bimpe", price_from: 15000, price_unit: "/usher", rating: 4.0, review_count: 0, status: "private", verified: false, performance_score: 74, notes: "", gallery: [], cover_url: "" });
@@ -295,7 +294,7 @@ export function buildSeed() {
   ];
 
   return {
-    __v: buildSeed.VERSION, profiles, workspaces, workspace_members, vendors, vendor_packages, vendor_reviews, vendor_availability: [], leads, clients, events, event_sites,
+    __v: buildSeed.VERSION, profiles, workspaces, workspace_members, vendors, vendor_packages, vendor_reviews, vendor_availability: [], vendor_kyc: [{ id: "v_new_bloom", vendor_id: "v_new_bloom", cac_number: "RC-1849302", cac_doc_url: "", id_type: "NIN", id_number_last4: "4471", id_doc_url: "", bank_name: "GTBank", account_number: "0123456789", account_name: "Petals by Kemi" }, { id: "v_elite_photography", vendor_id: "v_elite_photography", cac_number: "RC-1022334", id_type: "NIN", id_number_last4: "1290", bank_name: "Access Bank", account_number: "0987654321", account_name: "Elite Photography Ltd" }], leads, clients, events, event_sites,
     guests, waitlist, rsvps: [], ticket_types, orders, tickets, event_vendors, bookings, budget_items, invoices, payment_schedule, payments, tasks, logistics,
     event_notes, incidents, feedback, intake_forms, intake_responses: [], documents, proposals: [], threads, messages, subscriptions, notifications,
     notifications_log, favorites: [], automation_log: [],

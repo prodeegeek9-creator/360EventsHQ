@@ -31,23 +31,26 @@ async function home(el) {
 async function vendors(el, [id]) {
   title("Vendor verification");
   const all = (await db.list("vendors")).filter((v) => v.listed !== false);
+  const kyc = Object.fromEntries((await db.list("vendor_kyc")).map((k) => [k.vendor_id, k]));
   let filter = sessionStorage.de_av || "pending";
   const paint = () => {
     const list = all.filter((v) => filter === "all" || v.status === filter);
     el.innerHTML = `<div class="de-tabs">${["pending", "approved", "rejected", "suspended", "all"].map((k) => `<button class="${k === filter ? "on" : ""}" data-f="${k}">${k[0].toUpperCase() + k.slice(1)} (${all.filter((v) => k === "all" || v.status === k).length})</button>`).join("")}</div>
-      <div class="de-table-wrap"><table class="de-table"><tr><th>Business</th><th>Category</th><th>City</th><th>KYC</th><th>Submitted</th><th>Status</th><th></th></tr>${list.map((v) => `<tr><td><b>${esc(v.business_name)}</b><div class="xs mut">${esc(v.email || "")}</div></td><td>${esc(CATEGORIES.find((c) => c.id === v.category)?.label || v.category)}</td><td>${esc(v.city)}</td><td class="small">${v.cac_number ? "CAC ✓" : "No CAC"} · ${v.id_type ? esc(v.id_type) + " ✓" : "No ID"}</td><td class="small">${fmtDate(String(v.created_at || "").slice(0, 10))}</td><td>${statusPill(v.status)}</td><td><button class="de-btn xs" data-open="${v.id}">Review</button></td></tr>`).join("") || `<tr><td colspan="7" class="mut">Nothing here.</td></tr>`}</table></div>`;
+      <div class="de-table-wrap"><table class="de-table"><tr><th>Business</th><th>Category</th><th>City</th><th>KYC</th><th>Submitted</th><th>Status</th><th></th></tr>${list.map((v) => `<tr><td><b>${esc(v.business_name)}</b><div class="xs mut">${esc(v.email || "")}</div></td><td>${esc(CATEGORIES.find((c) => c.id === v.category)?.label || v.category)}</td><td>${esc(v.city)}</td><td class="small">${kyc[v.id]?.cac_number ? "CAC ✓" : "No CAC"} · ${kyc[v.id]?.id_type ? esc(kyc[v.id].id_type) + " ✓" : "No ID"}</td><td class="small">${fmtDate(String(v.created_at || "").slice(0, 10))}</td><td>${statusPill(v.status)}</td><td><button class="de-btn xs" data-open="${v.id}">Review</button></td></tr>`).join("") || `<tr><td colspan="7" class="mut">Nothing here.</td></tr>`}</table></div>`;
     $$("[data-f]", el).forEach((b) => (b.onclick = () => { filter = sessionStorage.de_av = b.dataset.f; paint(); }));
     $$("[data-open]", el).forEach((b) => (b.onclick = () => review(b.dataset.open)));
   };
   const review = async (vid) => {
     const v = await db.get("vendors", vid);
     const pk = await db.list("vendor_packages", { eq: { vendor_id: vid } });
+    const k = await api.kycFor(vid);
+    const [cacUrl, idUrl] = await Promise.all([db.fileUrl(k.cac_doc_url), db.fileUrl(k.id_doc_url)]);
     const doc = (u, l) => u ? (u.startsWith("data:application/pdf") || u.endsWith(".pdf") ? `<a class="de-link" href="${esc(u)}" target="_blank">${l} (PDF)</a>` : `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" style="height:90px;border-radius:8px"></a>`) : `<span class="mut">${l}: not uploaded</span>`;
     const m = modal(`<h2 class="de-h3">${esc(v.business_name)}</h2><div class="small muted mb16">${esc(v.category)} · ${esc(v.city)} · ${esc(v.phone || "")} · ${esc(v.email || "")}</div>
       <div style="height:150px;border-radius:12px;background:url('${esc(v.cover_url || "")}') center/cover var(--bg-soft)"></div>
       <p class="small mt16">${esc(v.about || "")}</p>
-      <div class="de-grid g2 small"><div><b>CAC:</b> ${esc(v.cac_number || "—")}<div class="mt8">${doc(v.cac_doc_url, "CAC certificate")}</div></div><div><b>ID:</b> ${esc(v.id_type || "—")} ${v.id_number_last4 ? "••" + esc(v.id_number_last4) : ""}<div class="mt8">${doc(v.id_doc_url, "ID document")}</div></div></div>
-      <div class="small mt16"><b>Payout:</b> ${esc(v.bank_name || "—")} ${v.account_number ? "••••" + esc(String(v.account_number).slice(-4)) : ""} · ${esc(v.account_name || "")}</div>
+      <div class="de-grid g2 small"><div><b>CAC:</b> ${esc(k.cac_number || "—")}<div class="mt8">${doc(cacUrl, "CAC certificate")}</div></div><div><b>ID:</b> ${esc(k.id_type || "—")} ${k.id_number_last4 ? "••" + esc(k.id_number_last4) : ""}<div class="mt8">${doc(idUrl, "ID document")}</div></div></div>
+      <div class="small mt16"><b>Payout:</b> ${esc(k.bank_name || "—")} ${k.account_number ? "••••" + esc(String(k.account_number).slice(-4)) : ""} · ${esc(k.account_name || "")}</div>
       <div class="small mt8"><b>Packages:</b> ${pk.map((p) => `${esc(p.name)} ${money(p.price)}`).join(" · ") || "none"} · <b>Photos:</b> ${(v.gallery || []).length}</div>
       <label class="de-field mt16"><span>Note to vendor (required to reject)</span><textarea id="note">${esc(v.review_note || "")}</textarea></label>
       <div class="de-row end mt16"><a class="de-btn sm" target="_blank" href="vendor.html?id=${esc(v.slug)}">Preview listing</a>${v.status === "approved" ? `<button class="de-btn sm danger" data-s="suspended">Suspend</button>` : `<button class="de-btn sm danger" data-s="rejected">Reject</button><button class="de-btn sm ok" data-s="approved">Approve & publish</button>`}</div>`, { width: 640 });

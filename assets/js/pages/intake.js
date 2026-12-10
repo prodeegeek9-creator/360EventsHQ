@@ -1,10 +1,9 @@
 // Client intake form (brief F02). URL: intake.html?f=<form id>. Submission → intake_responses + lead (F02).
-import { db } from "../db.js";
 import { $, esc, params, toast, logo, empty, formData } from "../ui.js";
 import * as api from "../api.js";
 
-const form = params().f ? await db.get("intake_forms", params().f) : null;
-const ws = form ? await db.get("workspaces", form.workspace_id) : null;
+const found = params().f ? await api.pub.intakeForm(params().f) : null;
+const form = found?.form, ws = found?.workspace;
 document.body.style.background = "var(--bg-soft)";
 if (!form) document.body.innerHTML = `<div class="de-wrap">${empty("This form link is no longer active.")}</div>`;
 else {

@@ -1,14 +1,14 @@
 // Post-event feedback (brief F13 / WF-09). URL: feedback.html?e=<event id>[&r=client]
-import { db } from "../db.js";
 import { $, $$, esc, params, fmtDate, toast, logo, empty, formData } from "../ui.js";
 import * as api from "../api.js";
 
 const q = params();
-const ev = q.e ? await db.get("events", q.e) : null;
+const found = q.e ? await api.pub.feedbackEvent(q.e) : null;
+const ev = found?.event;
 document.body.style.background = "var(--bg-soft)";
 if (!ev) document.body.innerHTML = `<div class="de-wrap">${empty("Feedback link not found.")}</div>`;
 else {
-  const ws = await db.get("workspaces", ev.workspace_id);
+  const ws = found.workspace;
   const client = q.r === "client";
   document.body.innerHTML = `<div class="de-wrap" style="max-width:560px"><div class="center mb24">${logo()}<h1 class="de-h2 mt16">How was ${esc(ev.title)}?</h1><p class="muted">${fmtDate(ev.date)} · ${esc(ev.venue)}</p></div>
     <form class="de-card de-form" id="f" style="padding:28px"><input type="hidden" name="respondent_type" value="${client ? "client" : "guest"}">

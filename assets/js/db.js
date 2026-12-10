@@ -87,6 +87,8 @@ class LocalDB {
     return await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
   }
   async invoke(fn, body) { return { demo: true, fn, body }; }
+  async fileUrl(ref) { return ref; }
+  async rpc(fn) { throw new Error(`rpc ${fn} is only used in Supabase mode`); }
 }
 
 class SupabaseDB {
@@ -129,11 +131,20 @@ class SupabaseDB {
     return (await this.get("profiles", data.user.id)) || { id: data.user.id, email: data.user.email, ...data.user.user_metadata };
   }
   async uploadFile(file, bucket = "media") {
-    const path = `${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const { data: { user } } = await this.sb.auth.getUser();
+    const name = `${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const path = bucket === "kyc" ? `${user.id}/${name}` : name; // private bucket: files live under the uploader's folder
     const { error } = await this.sb.storage.from(bucket).upload(path, file);
     if (error) throw error;
-    return this.sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    return bucket === "kyc" ? `kyc:${path}` : this.sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   }
+  /** Turns a stored reference into a URL; private "kyc:" files get a 1-hour signed URL (owner/admin only). */
+  async fileUrl(ref) {
+    if (!ref || !ref.startsWith("kyc:")) return ref;
+    const { data, error } = await this.sb.storage.from("kyc").createSignedUrl(ref.slice(4), 3600);
+    if (error) throw error; return data.signedUrl;
+  }
+  async rpc(fn, args) { const { data, error } = await this.sb.rpc(fn, args); if (error) throw new Error(error.message); return data; }
   async invoke(fn, body) { const { data, error } = await this.sb.functions.invoke(fn, { body }); if (error) throw error; return data; }
 }
 

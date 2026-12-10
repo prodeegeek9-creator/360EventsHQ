@@ -16,7 +16,8 @@ function load(src, globalName) {
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load payment gateway")); document.head.appendChild(s); });
 }
 
-async function worker(path, body) {
+export async function worker(path, body) {
+  if (!CONFIG.WORKER_URL) throw new Error("WORKER_URL is not configured (see docs/SETUP.md)");
   const headers = { "Content-Type": "application/json" };
   if (db.mode === "supabase") { const { data } = await db.sb.auth.getSession(); if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`; }
   const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, "") + path, { method: "POST", headers, body: JSON.stringify(body) });
@@ -32,7 +33,7 @@ async function worker(path, body) {
 export async function pay(p) {
   const ref = newRef({ ticket: "TIX", subscription: "SUB", invoice: "INV", milestone: "MIL", vendor_listing: "VEN" }[p.kind] || "DEP");
   if (!p.amount) return record(p, ref, "free");
-  const meta = { kind: p.kind, booking_id: p.booking_id, order_id: p.order_id, invoice_id: p.invoice_id, milestone_id: p.milestone_id, workspace_id: p.workspace_id };
+  const meta = { kind: p.kind, booking_id: p.booking_id, order_id: p.order_id, invoice_id: p.invoice_id, milestone_id: p.milestone_id, workspace_id: p.workspace_id, plan: p.plan, interval: p.interval, user_id: p.user_id };
 
   if (CONFIG.FLUTTERWAVE_PUBLIC_KEY) {
     await load("https://checkout.flutterwave.com/v3.js", "FlutterwaveCheckout");

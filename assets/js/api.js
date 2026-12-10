@@ -4,12 +4,15 @@
 import { CONFIG, PLANS } from "./config.js";
 import { db, uid } from "./db.js";
 import { emit } from "./automations.js";
-import { pay, paymentLink } from "./payments.js";
+import { pay, paymentLink, worker } from "./payments.js";
 import { slugify } from "./ui.js";
 import { TEMPLATES, defaultContent } from "./templates.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (d, n) => { const x = new Date((d || today()) + "T00:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+// In Supabase mode anonymous/public actions go through SECURITY DEFINER functions (supabase/migrations/*_public_functions.sql)
+// and money movement is confirmed server-side by the Worker. Demo mode does the same work locally.
+const SB = db.mode === "supabase";
 const admins = async () => (await db.list("profiles", { eq: { role: "admin" } })).map((a) => a.id);
 
 // =====================================================================
@@ -26,9 +29,11 @@ export async function createWorkspace(user, { name, slug, city, logo_url, phone 
   const ws = await db.insert("workspaces", { owner_id: user.id, name, slug, city: city || "", logo_url: logo_url || "", phone: phone || "", email: user.email, plan: "pro",
     plan_expires_at: addDays(today(), CONFIG.TRIAL_DAYS), public: true, bio: "", packages: [], specialties: [], rating: 0, events_count: 0,
     settings: { whatsapp: { rsvp: true, reminders: true, invoices: true, tasks: true, vendor: true, briefing: true, feedback: true } } });
+  if (!SB) { // in Supabase the workspaces_owner trigger adds the owner membership + trial subscription
   await db.insert("workspace_members", { workspace_id: ws.id, user_id: user.id, role: "owner", status: "active", email: user.email, full_name: user.full_name, phone: user.phone || "" });
   await db.update("profiles", user.id, { workspace_id: ws.id });
   await db.insert("subscriptions", { workspace_id: ws.id, owner_id: user.id, plan: "pro", interval: "monthly", status: "trialing", started_at: today(), expires_at: ws.plan_expires_at });
+  }
   await emit("workspace.created", { workspace_id: ws.id, name, owner_email: user.email, owner_phone: user.phone }); // WF-11
   return ws;
 }
@@ -55,6 +60,7 @@ export async function inviteMember(ws, { email, full_name, role, phone }) {
   return m;
 }
 export async function acceptInvite(user, token) {
+  if (SB) return { workspace_id: await db.rpc("accept_invite", { p_token: token }) };
   const m = await db.findOne("workspace_members", { eq: { invite_token: token } });
   if (!m) throw new Error("This invite link is no longer valid.");
   await db.update("workspace_members", m.id, { user_id: user.id, status: "active", full_name: user.full_name, invite_token: null });
@@ -105,10 +111,14 @@ export async function convertLead(lead, { createEventToo = false, user } = {}) {
   return { client, event };
 }
 export async function submitIntake(form, answers) {
+  if (SB) { const id = await db.rpc("submit_intake", { p_form: form.id, p: answers }); await emit("lead.created", { workspace_id: form.workspace_id, lead_id: id, source: "Intake form" }); return { id }; }
   await db.insert("intake_responses", { form_id: form.id, workspace_id: form.workspace_id, answers });
   return createLead(form.workspace_id, { ...answers, source: "Intake form" });
 }
-export async function profileInquiry(wsId, f) { return createLead(wsId, { ...f, source: "Public profile" }); }
+export async function profileInquiry(ws, f) {
+  if (SB) { const id = await db.rpc("profile_inquiry", { p_slug: ws.slug, p: f }); await emit("lead.created", { workspace_id: ws.id, lead_id: id, source: "Public profile" }); return { id }; }
+  return createLead(ws.id, { ...f, source: "Public profile" });
+}
 
 export async function createProposal(ws, { client_id, lead_id, title, event_type, event_date, guest_count, packages, notes }) {
   const total = packages.reduce((s, p) => s + Number(p.price || 0), 0);
@@ -118,6 +128,7 @@ export async function createProposal(ws, { client_id, lead_id, title, event_type
   return p;
 }
 export async function acceptProposal(p) {
+  if (SB) { const r = await db.rpc("accept_proposal", { p_token: p.token }); await emit("proposal.accepted", { proposal_id: p.id, event_id: r.event_id, invoice_id: r.invoice_id }); return { id: r.event_id, invoice_id: r.invoice_id }; }
   const ws = await db.get("workspaces", p.workspace_id);
   let client = p.client_id ? await db.get("clients", p.client_id) : null;
   if (!client && p.lead_id) client = (await convertLead(await db.get("leads", p.lead_id))).client;
@@ -255,10 +266,11 @@ export async function registerVendor(user, f) {
     city: f.city, state: f.state || "", country: f.country || "NG", address: f.address || "", about: f.about || "", years_experience: Number(f.years_experience || 0), events_completed: Number(f.events_completed || 0),
     price_from: Math.min(...f.packages.map((p) => Number(p.price) || Infinity)), price_unit: f.price_unit || "", cover_url: f.cover_url || "", logo_url: f.logo_url || "", gallery: f.gallery || [],
     phone: f.phone, email: f.email, whatsapp: f.whatsapp || f.phone, instagram: f.instagram || "", website: f.website || "", service_areas: f.service_areas || [], capacity: Number(f.capacity || 0) || null,
-    cac_number: f.cac_number || "", id_type: f.id_type || "", id_number_last4: (f.id_number || "").slice(-4), id_doc_url: f.id_doc_url || "", cac_doc_url: f.cac_doc_url || "",
-    bank_name: f.bank_name || "", account_number: f.account_number || "", account_name: f.account_name || "",
     rating: 0, review_count: 0, performance_score: null, response_time: "Within 24 hours", response_rate: 100, verified: false, status: "pending", plan: "vendor", faqs: f.faqs || [],
   });
+  // KYC + payout details are kept apart from the public listing (vendor_kyc is owner/admin-only under RLS)
+  await db.insert("vendor_kyc", { id: vendor.id, vendor_id: vendor.id, cac_number: f.cac_number || "", cac_doc_url: f.cac_doc_url || "", id_type: f.id_type || "", id_number_last4: (f.id_number || "").slice(-4), id_doc_url: f.id_doc_url || "",
+    bank_name: f.bank_name || "", account_number: f.account_number || "", account_name: f.account_name || "" });
   for (const [i, p] of f.packages.entries())
     await db.insert("vendor_packages", { vendor_id: vendor.id, name: p.name, price: Number(p.price), description: p.description || "", features: p.features || [], popular: i === 1, unit: f.price_unit || "" });
   await db.insert("subscriptions", { workspace_id: null, owner_id: user.id, plan: "vendor", interval: "monthly", status: "trialing", started_at: today(), expires_at: addDays(today(), 14) });
@@ -273,6 +285,8 @@ export async function setVendorStatus(vendorId, status, reason = "") {
   return v;
 }
 export const vendorForUser = (user) => db.findOne("vendors", { eq: { owner_id: user.id } });
+export const kycFor = async (vendorId) => (await db.findOne("vendor_kyc", { eq: { vendor_id: vendorId } })) || {};
+export const saveKyc = async (vendorId, patch) => { const k = await db.findOne("vendor_kyc", { eq: { vendor_id: vendorId } }); return k ? db.update("vendor_kyc", k.id || vendorId, patch) : db.insert("vendor_kyc", { id: vendorId, vendor_id: vendorId, ...patch }); };
 
 export async function requestBooking(user, { vendor, pkg, event_id, event_date, notes, guests }) {
   const wsInfo = user.role === "planner" ? await workspaceFor(user) : null;
@@ -297,6 +311,7 @@ export async function respondBooking(bookingId, accept, message = "") {
 }
 export async function payDeposit(booking) {
   await pay({ email: booking.client_email, amount: booking.deposit_amount, kind: "booking_deposit", booking_id: booking.id, workspace_id: booking.workspace_id, description: `Escrow deposit (${CONFIG.BOOKING_DEPOSIT_PERCENT}%) — held until your event is delivered` });
+  if (SB) return db.get("bookings", booking.id); // Worker: booking deposit_paid + escrow held + date blocked + event_vendors/budget
   const b = await db.update("bookings", booking.id, { status: "deposit_paid", escrow_status: "held" });
   const evv = await db.findOne("event_vendors", { eq: { booking_id: b.id } });
   if (evv) { await db.update("event_vendors", evv.id, { status: "confirmed", amount_paid: (evv.amount_paid || 0) + b.deposit_amount });
@@ -308,6 +323,7 @@ export async function payDeposit(booking) {
   return b;
 }
 export async function completeBooking(bookingId) {
+  if (SB) { await worker("/escrow/release", { booking_id: bookingId }); return db.get("bookings", bookingId); }
   const cur = await db.get("bookings", bookingId);
   const b = await db.update("bookings", bookingId, { status: "completed", escrow_status: "released", released_at: new Date().toISOString(), platform_fee: Math.round(cur.deposit_amount * CONFIG.PLATFORM_FEE_PERCENT / 100) });
   await emit("booking.completed", { booking_id: b.id, vendor_id: b.vendor_id }, { notify: [{ user_id: b.requester_id, title: "How was your vendor?", body: "Leave a review", link: `vendor.html?id=${b.vendor_id}#reviews` }] }); // WF-19
@@ -344,13 +360,15 @@ export async function createInvoice(ws, { event_id, client_id, items, milestones
 }
 export async function payMilestone(ms, payerEmail) {
   const r = await pay({ email: payerEmail, amount: ms.amount, kind: "milestone", milestone_id: ms.id, invoice_id: ms.invoice_id, workspace_id: ms.workspace_id, description: `${ms.label}` });
+  if (SB) return r; // the Worker marked the milestone paid after verifying with Flutterwave
   await db.update("payment_schedule", ms.id, { status: "paid", paid_at: today(), flutterwave_tx_ref: r.ref });
   await refreshInvoice(ms.invoice_id);
   return r;
 }
-export async function payInvoice(inv, payerEmail) {
-  const due = await invoiceBalance(inv);
+export async function payInvoice(inv, payerEmail, knownBalance) {
+  const due = knownBalance ?? (await invoiceBalance(inv));
   const r = await pay({ email: payerEmail, amount: due, kind: "invoice", invoice_id: inv.id, workspace_id: inv.workspace_id, description: `Invoice ${inv.number}` });
+  if (SB) return r;
   for (const m of await db.list("payment_schedule", { eq: { invoice_id: inv.id } })) if (m.status !== "paid") await db.update("payment_schedule", m.id, { status: "paid", paid_at: today(), flutterwave_tx_ref: r.ref });
   await db.update("invoices", inv.id, { status: "paid", paid_at: today(), flutterwave_tx_ref: r.ref, paid_extra: due });
   return r;
@@ -418,6 +436,12 @@ export const rsvpLink = (ev) => `${location.origin}${location.pathname.replace(/
 export const guestPass = (g) => "G-" + g.id;
 
 export async function submitRSVP(ev, f) {
+  if (SB) {
+    const r = await db.rpc("submit_rsvp", { p_event: ev.id, p: f });
+    if (r.waitlisted) await emit("waitlist.joined", { event_id: ev.id, email: f.email, position: r.position });
+    else await emit("rsvp.submitted", { event_id: ev.id, guest_id: r.guest.id, guest_phone: f.phone, guest_email: f.email, attending: f.attending === "yes", qr_payload: guestPass(r.guest) });
+    return r;
+  }
   const email = (f.email || "").trim().toLowerCase();
   const attending = f.attending === "yes";
   const guests = await db.list("guests", { eq: { event_id: ev.id } });
@@ -483,6 +507,7 @@ export async function logIncident(ev, user, { description, severity }) {
   return inc;
 }
 export async function submitFeedback(ev, f) {
+  if (SB) { await db.rpc("submit_feedback", { p_event: ev.id, p: f }); await emit("feedback.submitted", { event_id: ev.id, rating: Number(f.rating) }); return; }
   const fb = await db.insert("feedback", { event_id: ev.id, workspace_id: ev.workspace_id, respondent_type: f.respondent_type || "guest", respondent_name: f.name || "Anonymous", rating: Number(f.rating), comment: f.comment || "", submitted_at: today(), testimonial: f.respondent_type === "client" && f.testimonial === "on" });
   await emit("feedback.submitted", { event_id: ev.id, rating: fb.rating });
   return fb;
@@ -497,11 +522,15 @@ export async function publishSite(site, published = true) {
   if (published) await emit("site.published", { event_id: s.event_id, url: `https://${s.subdomain}.${CONFIG.ROOT_DOMAIN}` });
   return s;
 }
-export async function loadSiteBySubdomain(sub) {
-  const site = await db.findOne("event_sites", { eq: { subdomain: sub } });
-  return site ? { site, event: await db.get("events", site.event_id) } : null;
-}
+export const loadSiteBySubdomain = (sub) => pub.site(sub);
 export async function buyTickets(ev, cart, buyer) {
+  if (SB) {
+    const o = await db.rpc("create_ticket_order", { p_slug: ev.slug, p_cart: cart, p_buyer: buyer });
+    if (o.total > 0) await pay({ email: buyer.email, name: buyer.name, phone: buyer.phone, amount: o.total, kind: "ticket", order_id: o.order_id, workspace_id: ev.workspace_id, description: `Tickets — ${ev.title}` });
+    const tickets = o.tickets || (await db.rpc("order_tickets", { p_order: o.order_id, p_email: buyer.email }));
+    await emit("ticket.purchased", { event_id: ev.id, order_id: o.order_id, email: buyer.email, phone: buyer.phone, codes: tickets.map((t) => t.code), total: o.total });
+    return { order: { id: o.order_id, total: o.total }, tickets };
+  }
   const types = await db.list("ticket_types", { eq: { event_id: ev.id } });
   let total = 0;
   for (const [ttId, qty] of Object.entries(cart)) {
@@ -541,7 +570,8 @@ export async function sendMessage(user, thread, body) {
 export async function startSubscription(user, plan, interval = "monthly", wsId = null) {
   const p = PLANS[plan];
   const price = interval === "annual" ? Math.round(p.price * 12 * 0.8) : p.price;
-  const r = await pay({ email: user.email, name: user.full_name, amount: price, kind: plan === "vendor" ? "vendor_listing" : "subscription", workspace_id: wsId, description: `${p.name} plan · ${interval}` });
+  const r = await pay({ email: user.email, name: user.full_name, amount: price, kind: plan === "vendor" ? "vendor_listing" : "subscription", workspace_id: wsId, plan, interval, user_id: user.id, description: `${p.name} plan · ${interval}` });
+  if (SB) return r; // Worker activates the subscription (WF-06)
   const cur = await db.findOne("subscriptions", { eq: wsId ? { workspace_id: wsId } : { owner_id: user.id } });
   const expires_at = addDays(today(), interval === "annual" ? 365 : 30);
   const row = { workspace_id: wsId, owner_id: user.id, plan, interval, status: "active", started_at: today(), expires_at, last_payment_at: today(), flutterwave_tx_ref: r.ref };
@@ -551,3 +581,97 @@ export async function startSubscription(user, plan, interval = "monthly", wsId =
 }
 
 export { uid, today, addDays };
+
+// =====================================================================
+// Public read models. Anonymous pages (event site, passes, tickets, profile, intake, feedback, proposal, pay,
+// client portal, discover) read through these. Supabase: SECURITY DEFINER functions that expose only safe
+// columns. Demo: the same shapes built from local data.
+// =====================================================================
+const PUBLIC_EVENT_KEYS = ["id", "workspace_id", "owner_id", "title", "type", "date", "start_time", "venue", "city", "guest_count", "slug", "cover_url", "ticketing_enabled", "hosts", "status", "media_url"];
+const pubEvent = (e) => e && Object.fromEntries(PUBLIC_EVENT_KEYS.map((k) => [k, e[k] ?? null]));
+const byDate = (a, b) => String(a.due_date || a.date).localeCompare(String(b.due_date || b.date));
+
+export const pub = {
+  async site(sub) {
+    if (SB) { const r = await db.rpc("public_site", { p_sub: sub }); return r && { site: r.site, event: r.event, ticketTypes: r.ticket_types }; }
+    const site = await db.findOne("event_sites", { eq: { subdomain: sub } });
+    if (!site) return null;
+    const user = await db.currentUser();
+    const team = user && (await db.findOne("workspace_members", { eq: { workspace_id: site.workspace_id, user_id: user.id } }));
+    if (!site.published && !team) return null;
+    return { site, event: pubEvent(await db.get("events", site.event_id)), ticketTypes: await db.list("ticket_types", { eq: { event_id: site.event_id } }) };
+  },
+  async ticketEvent(slug) {
+    if (SB) { const r = await db.rpc("public_ticket_event", { p_slug: slug }); return r && { event: r.event, ticketTypes: r.ticket_types, site: r.site }; }
+    const e = await db.findOne("events", { eq: { slug } }); if (!e) return null;
+    return { event: pubEvent(e), ticketTypes: await db.list("ticket_types", { eq: { event_id: e.id } }), site: await siteForEvent(e.id) };
+  },
+  async ticketedEvents() {
+    if (SB) return db.rpc("public_ticketed_events");
+    return (await db.list("events", { eq: { ticketing_enabled: true } })).filter((e) => !["completed", "cancelled", "archived"].includes(e.status)).sort(byDate).map(pubEvent);
+  },
+  async discover() {
+    if (SB) return db.rpc("public_discover");
+    const [sites, evs, wss] = await Promise.all([db.list("event_sites", { eq: { published: true } }), db.list("events"), db.list("workspaces", { eq: { public: true } })]);
+    const ev = Object.fromEntries(evs.map((e) => [e.id, e]));
+    return {
+      events: sites.map((s) => ev[s.event_id] && { ...pubEvent(ev[s.event_id]), subdomain: s.subdomain }).filter((e) => e && !["completed", "cancelled", "archived"].includes(e.status) && (e.ticketing_enabled || ["conference", "concert", "corporate", "party"].includes(e.type))).sort(byDate),
+      planners: wss.map((w) => ({ name: w.name, slug: w.slug, city: w.city, rating: w.rating, events_count: w.events_count, bio: w.bio, cover_url: w.cover_url })),
+    };
+  },
+  async pass({ code, g }) {
+    if (SB) return db.rpc("public_pass", { p_code: code || null, p_guest: g || null });
+    if (code) { const t = await db.findOne("tickets", { eq: { code: code.toUpperCase() } }); return t && { code: t.code, name: t.holder_name, label: t.seat, status: t.status, event: pubEvent(await db.get("events", t.event_id)) }; }
+    const x = await db.get("guests", g);
+    return x && { code: "G-" + x.id, name: x.full_name + (x.plus_ones ? ` +${x.plus_ones}` : ""), label: [x.tier, x.table_number && `Table ${x.table_number}`].filter(Boolean).join(" · "), status: x.checked_in ? "checked_in" : x.rsvp_status, event: pubEvent(await db.get("events", x.event_id)) };
+  },
+  async profile(slug) {
+    if (SB) return db.rpc("public_profile", { p_slug: slug });
+    const w = await db.findOne("workspaces", { eq: { slug } });
+    if (!w || w.public === false) return null;
+    return { workspace: w, testimonials: (await db.list("feedback", { eq: { workspace_id: w.id, testimonial: true } })).map((f) => ({ rating: f.rating, comment: f.comment, respondent_name: f.respondent_name })) };
+  },
+  async intakeForm(id) {
+    if (SB) return db.rpc("public_intake_form", { p_id: id });
+    const form = await db.get("intake_forms", id); return form && { form, workspace: await db.get("workspaces", form.workspace_id) };
+  },
+  async feedbackEvent(id) {
+    if (SB) return db.rpc("public_feedback_event", { p_id: id });
+    const e = await db.get("events", id); return e && { event: pubEvent(e), workspace: { name: (await db.get("workspaces", e.workspace_id))?.name } };
+  },
+  async proposal(token) {
+    if (SB) return db.rpc("public_proposal", { p_token: token });
+    const p = await db.findOne("proposals", { eq: { token } }); if (!p) return null;
+    const w = await db.get("workspaces", p.workspace_id); return { proposal: p, workspace: { name: w.name, phone: w.phone, email: w.email } };
+  },
+  async payment(kind, id) {
+    if (SB) return db.rpc("public_payment", { p_kind: kind, p_id: id });
+    const ms = kind === "milestone" ? await db.get("payment_schedule", id) : null;
+    const inv = kind === "invoice" ? await db.get("invoices", id) : ms && (await db.get("invoices", ms.invoice_id));
+    if (!inv) return null;
+    const c = inv.client_id && (await db.get("clients", inv.client_id));
+    return { invoice: inv, milestone: ms, schedule: (await db.list("payment_schedule", { eq: { invoice_id: inv.id } })).sort(byDate), balance: await invoiceBalance(inv),
+      workspace: { name: (await db.get("workspaces", inv.workspace_id))?.name }, event: inv.event_id ? { title: (await db.get("events", inv.event_id))?.title } : null, client: c ? { email: c.email, portal_token: c.portal_token } : null };
+  },
+  async portal(token) {
+    if (SB) return db.rpc("public_portal", { p_token: token });
+    const c = await db.findOne("clients", { eq: { portal_token: token } }); if (!c) return null;
+    const w = await db.get("workspaces", c.workspace_id);
+    const evs = (await db.list("events", { eq: { client_id: c.id } })).sort(byDate);
+    return { client: { id: c.id, full_name: c.full_name, email: c.email }, workspace: { name: w.name, phone: w.phone, owner_id: w.owner_id },
+      events: await Promise.all(evs.map(async (e) => {
+        const [tasks, guests, invoices, milestones, documents, site] = await Promise.all([db.list("tasks", { eq: { event_id: e.id } }), db.list("guests", { eq: { event_id: e.id } }), db.list("invoices", { eq: { event_id: e.id } }), db.list("payment_schedule", { eq: { event_id: e.id } }), db.list("documents", { eq: { event_id: e.id } }), siteForEvent(e.id)]);
+        return { ...pubEvent(e), tasks_total: tasks.length, tasks_done: tasks.filter((t) => t.status === "done").length, confirmed: guests.filter((g) => g.rsvp_status === "attending").length,
+          invoices: invoices.map((i) => ({ id: i.id, number: i.number, amount: i.amount, status: i.status })), milestones: milestones.sort(byDate),
+          documents: documents.filter((d) => ["contract", "brief", "report", "other"].includes(d.type)).map((d) => ({ id: d.id, type: d.type, title: d.title, file_url: d.file_url, acknowledged_at: d.acknowledged_at })),
+          site: site && { subdomain: site.subdomain, published: site.published } };
+      })) };
+  },
+  async acknowledge(token, docId) {
+    if (SB) return db.rpc("acknowledge_document", { p_token: token, p_doc: docId });
+    const c = await db.findOne("clients", { eq: { portal_token: token } }); if (!c) throw new Error("Invalid link");
+    const d = await db.update("documents", docId, { acknowledged_at: new Date().toISOString(), acknowledged_by: c.full_name });
+    const w = await db.get("workspaces", c.workspace_id);
+    await db.insert("notifications", { user_id: w.owner_id, read: false, type: "contract", title: `${c.full_name} acknowledged the contract`, body: d.title, link: `dashboard.html#client/${c.id}` });
+  },
+};
