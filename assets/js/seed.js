@@ -63,6 +63,7 @@ function vendor(id, business_name, category, city, rating, review_count, price_f
   };
 }
 
+buildSeed.VERSION = 3;
 export function buildSeed() {
   const W = "w_elegant"; // demo workspace (Chioma's planning business from the brief personas)
   const profiles = [
@@ -186,6 +187,8 @@ export function buildSeed() {
         checked_in: e.status === "completed" && i % 6 !== 0, checked_in_at: e.status === "completed" && i % 6 !== 0 ? new Date(Date.now() - 20 * 864e5).toISOString() : null, reminder_sent: false });
     }
   });
+  // the demo guest account (ngozi@demo.com) is on the David & Sarah list and holds a gala ticket
+  guests.push({ id: "g_ngozi", event_id: "e_david_sarah", workspace_id: W, full_name: "Ngozi Nwosu", email: "ngozi@demo.com", phone: "+2348099990001", tier: "VIP", group: "Friends", table_number: "3", plus_ones: 1, meal_pref: "Fish", invite_status: "sent", rsvp_status: "attending", checked_in: false, checked_in_at: null, reminder_sent: false });
   const waitlist = [{ id: "wl_1", event_id: "e_tunde40", workspace_id: W, full_name: "Wale Ojo", email: "wale@example.com", phone: "+2348091112222", position: 1, status: "waiting", notified_at: null }];
 
   const ticket_types = [
@@ -195,8 +198,8 @@ export function buildSeed() {
     { id: "tt_ats_std", event_id: "e_ats", name: "Standard", price: 35000, quantity: 800, sold: 304 },
     { id: "tt_ats_vip", event_id: "e_ats", name: "VIP", price: 150000, quantity: 100, sold: 48 },
   ];
-  const orders = [{ id: "o_demo1", event_id: "e_ats", buyer_name: "Amara Okafor", buyer_email: "amara@example.com", total: 150000, status: "paid", payment_ref: "TIX-DEMO-0481", created_at: "2026-11-02T10:00:00Z" }];
-  const tickets = [{ id: "t_demo1", order_id: "o_demo1", event_id: "e_ats", ticket_type_id: "tt_ats_vip", holder_name: "Amara Okafor", holder_email: "amara@example.com", code: "ATS-27-0481", seat: "VIP · A12", status: "valid", checked_in_at: null }];
+  const orders = [{ id: "o_ngozi", event_id: "e_gala", workspace_id: W, buyer_name: "Ngozi Nwosu", buyer_email: "ngozi@demo.com", total: 50000, status: "paid", payment_ref: "TIX-DEMO-NGZ1", created_at: "2026-11-20T10:00:00Z" }, { id: "o_demo1", event_id: "e_ats", buyer_name: "Amara Okafor", buyer_email: "amara@example.com", total: 150000, status: "paid", payment_ref: "TIX-DEMO-0481", created_at: "2026-11-02T10:00:00Z" }];
+  const tickets = [{ id: "t_ngozi", order_id: "o_ngozi", event_id: "e_gala", ticket_type_id: "tt_gala_regular", holder_name: "Ngozi Nwosu", holder_email: "ngozi@demo.com", code: "COR-NGZ1-2026", seat: "Regular", status: "valid", checked_in_at: null }, { id: "t_demo1", order_id: "o_demo1", event_id: "e_ats", ticket_type_id: "tt_ats_vip", holder_name: "Amara Okafor", holder_email: "amara@example.com", code: "ATS-27-0481", seat: "VIP · A12", status: "valid", checked_in_at: null }];
 
   // event_vendors: brief F05 assignment pipeline. Marketplace bookings create/advance these rows.
   const event_vendors = [
@@ -292,7 +295,7 @@ export function buildSeed() {
   ];
 
   return {
-    __v: 2, profiles, workspaces, workspace_members, vendors, vendor_packages, vendor_reviews, vendor_availability: [], leads, clients, events, event_sites,
+    __v: buildSeed.VERSION, profiles, workspaces, workspace_members, vendors, vendor_packages, vendor_reviews, vendor_availability: [], leads, clients, events, event_sites,
     guests, waitlist, rsvps: [], ticket_types, orders, tickets, event_vendors, bookings, budget_items, invoices, payment_schedule, payments, tasks, logistics,
     event_notes, incidents, feedback, intake_forms, intake_responses: [], documents, proposals: [], threads, messages, subscriptions, notifications,
     notifications_log, favorites: [], automation_log: [],

@@ -163,8 +163,10 @@ export async function renderSite(root, { event, site, editing = false, ticketTyp
     const { submitRSVP } = await import("./api.js");
     const data = Object.fromEntries(new FormData(f));
     try {
-      const g = await submitRSVP(event, data);
-      f.querySelector("[data-rsvp-done]").innerHTML = `<div class="s-card s-center"><b>${data.attending === "yes" ? "Thank you! We can't wait to see you." : "Thank you for letting us know."}</b>${data.attending === "yes" ? `<p class="s-muted">Show this pass at the door:</p><div style="width:160px;margin:0 auto;background:#fff;padding:8px;border-radius:8px">${qrSvg("G-" + g.id)}</div>` : ""}</div>`;
+      const r = await submitRSVP(event, data);
+      const done = f.querySelector("[data-rsvp-done]");
+      if (r.waitlisted) done.innerHTML = `<div class="s-card s-center"><b>This event is at capacity.</b><p class="s-muted">You're #${r.position} on the waitlist. We'll message you if a spot opens up.</p></div>`;
+      else done.innerHTML = `<div class="s-card s-center"><b>${data.attending === "yes" ? "Thank you! We can't wait to see you." : "Thank you for letting us know."}</b>${data.attending === "yes" ? `<p class="s-muted">Show this pass at the door. We've also sent it to you on WhatsApp/email.</p><div style="width:160px;margin:0 auto;background:#fff;padding:8px;border-radius:8px">${qrSvg("G-" + r.guest.id)}</div><p><a class="s-btn" href="ticket.html?g=${encodeURIComponent(r.guest.id)}">Open my pass</a></p>` : ""}</div>`;
       [...f.elements].forEach((el) => el.tagName !== "DIV" && (el.disabled = true));
     } catch (err) { toast(err.message, "err"); }
   });

@@ -2,6 +2,7 @@
    Tokens come from theme.css (--orange, --navy, --text, --border …) to match the original designs. */
 :root { --orange:#FF6B00; --orange-2:#ff9244; --navy:#0F172A; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --info:#2563eb; --radius:14px; }
 html { scroll-behavior:smooth; }
+[hidden] { display:none !important; }
 body { margin:0; font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; color:var(--text); background:var(--bg); -webkit-font-smoothing:antialiased; }
 a { color:inherit; }
 h1,h2,h3,h4,.de-h1,.de-h2,.de-h3 { font-family:'Poppins',sans-serif; letter-spacing:-.015em; margin:0; }

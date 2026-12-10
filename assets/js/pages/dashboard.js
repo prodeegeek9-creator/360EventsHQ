@@ -19,7 +19,7 @@ const { ws, member } = info || {};
 const role = member?.role || "owner";
 const can = (k) => ROLE_ACCESS[role] === "*" || (ROLE_ACCESS[role] || []).includes(k);
 
-const ITEMS = [["home", "Dashboard", "layout-dashboard"], ["leads", "Leads", "funnel"], ["clients", "Clients", "contact"], ["events", "Events", "calendar-heart"], ["vendors", "Vendors", "store"],
+const ITEMS = [["home", "Dashboard", "layout-dashboard"], ["leads", "Leads", "filter"], ["clients", "Clients", "contact"], ["events", "Events", "calendar-heart"], ["vendors", "Vendors", "store"],
   ["ai", "AI Actions", "sparkles"], ["documents", "Documents", "file-text"], ["analytics", "Analytics", "bar-chart-3"], ["messages", "Messages", "messages-square"], ["team", "Team", "users"], ["settings", "Settings", "settings"]]
   .filter(([k]) => can(k) || (k === "analytics" && can("invoices")));
 
@@ -29,8 +29,8 @@ if (ws) {
   $(".de-side nav").insertAdjacentHTML("afterend", `<div class="de-plan"><b>${PLANS[ws.plan]?.name || "Free"} plan</b><div style="color:#94a3b8;margin:4px 0 10px">${sub?.status === "trialing" ? `${Math.max(0, daysUntil(sub.expires_at))} days left in trial` : sub?.expires_at ? `Renews ${fmtDate(sub.expires_at)}` : "Forever free"}</div><a href="#settings/billing" style="padding:8px 10px;background:var(--orange);color:#fff;justify-content:center">Upgrade plan</a></div>`);
   router({ home, leads, clients, client, events, event: (v, a) => eventView(v, a, { user, ws, role, can }), vendors, ai, documents, analytics, messages, team, settings, notifications }, "home");
 }
-const title = (t) => ($("#de-title").textContent = t);
-const actions = (html) => ($("#de-top-actions").innerHTML = html);
+function title(t) { $("#de-title").textContent = t; }
+function actions(html) { $("#de-top-actions").innerHTML = html; }
 
 // ------------------------------------------------------------------ HOME (F17 basic analytics)
 async function home(v) {
@@ -167,7 +167,7 @@ async function client(v, [id]) {
 
 // ------------------------------------------------------------------ EVENTS list + wizard
 async function events(v, args) {
-  if ((args[0] || "").startsWith("new")) return newEvent(v);
+  if ((args[0] || "").startsWith("new")) return newEvent(v, new URLSearchParams((args[0].split("?")[1]) || "").get("tpl"));
   title("Events");
   actions(`<a class="de-btn primary" href="#events/new">${icon("plus", 16)} New event</a>`);
   const rows = await db.list("events", { eq: { workspace_id: ws.id }, order: ["date", "asc"] });
@@ -184,7 +184,7 @@ async function events(v, args) {
   $$("[data-f]", v).forEach((b) => (b.onclick = () => { filter = b.dataset.f; $$("[data-f]", v).forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
   draw();
 }
-async function newEvent(v) {
+async function newEvent(v, tplPick) {
   title("Create event");
   const pre = Object.fromEntries(new URLSearchParams(location.hash.split("?")[1] || ""));
   const cl = await db.list("clients", { eq: { workspace_id: ws.id } });
@@ -199,7 +199,7 @@ async function newEvent(v) {
     <label class="de-field"><span>Guest count</span><input name="guest_count" type="number" value="150"><small>${PLANS[ws.plan]?.guests ? `Your plan allows ${PLANS[ws.plan].guests} guests per event.` : "Unlimited guests on your plan."}</small></label><label class="de-field"><span>Budget (₦)</span><input name="budget" type="number" value="5000000"></label>
     <label class="de-field"><span>Theme / colours</span><input name="theme"></label><label class="de-field"><span>Copy structure from (F20)</span><select name="clone"><option value="">Start fresh</option>${events.map((e) => `<option value="${e.id}">${esc(e.title)}</option>`).join("")}</select></label></div>
     <label class="de-check"><input type="checkbox" name="ticketing_enabled"> Sell tickets / paid registration for this event</label>
-    <div class="de-field"><span>Website template</span><div class="de-grid g4" id="tpls">${TEMPLATES.map((t, i) => `<label class="de-card flat" style="padding:0;overflow:hidden;cursor:pointer"><input type="radio" name="template_id" value="${t.id}" ${i === 0 ? "checked" : ""} hidden><div style="height:80px;background:url('${t.cover.replace("w=1600", "w=400")}') center/cover,${t.theme.primary}"></div><div style="padding:9px"><b class="small">${t.name}</b><div class="mut xs">${t.types.slice(0, 2).join(", ")}</div></div></label>`).join("")}</div><small><a class="de-link" href="templates.html" target="_blank">Preview all templates</a></small></div>
+    <div class="de-field"><span>Website template</span><div class="de-grid g4" id="tpls">${TEMPLATES.map((t, i) => `<label class="de-card flat" style="padding:0;overflow:hidden;cursor:pointer"><input type="radio" name="template_id" value="${t.id}" ${(tplPick ? t.id === tplPick : i === 0) ? "checked" : ""} hidden><div style="height:80px;background:url('${t.cover.replace("w=1600", "w=400")}') center/cover,${t.theme.primary}"></div><div style="padding:9px"><b class="small">${t.name}</b><div class="mut xs">${t.types.slice(0, 2).join(", ")}</div></div></label>`).join("")}</div><small><a class="de-link" href="templates.html" target="_blank">Preview all templates</a></small></div>
     <div class="de-row end"><a class="de-btn ghost" href="#events">Cancel</a><button class="de-btn primary lg">Create event</button></div></form></div>`;
   const f = $("#nf");
   const pick = () => $$("#tpls label").forEach((l) => (l.style.outline = l.querySelector("input").checked ? "2px solid var(--orange)" : ""));
@@ -368,11 +368,11 @@ async function settings(v, [tab = "profile"]) {
     st.innerHTML = `<div class="de-card" style="max-width:760px">${row("Supabase", db.mode === "supabase", "Auth, database (RLS) and file storage. Set SUPABASE_URL + SUPABASE_ANON_KEY in assets/js/env.js.")}${row("Flutterwave", !!CONFIG.FLUTTERWAVE_PUBLIC_KEY, "Card, bank transfer and USSD payments, payment links and recurring plans.")}${row("Cloudflare Worker", !!CONFIG.WORKER_URL, "Payment verification + webhooks, QR, and the Gemini AI proxy (workers/api).")}${row("n8n", !!CONFIG.N8N_WEBHOOK_BASE, "WF-01…WF-19 automations: WhatsApp (GreenAPI), email, reminders.")}${row("Gemini AI", !!CONFIG.WORKER_URL, "Configured inside the Worker (GEMINI_API_KEY secret).")}${row("GreenAPI WhatsApp", !!CONFIG.N8N_WEBHOOK_BASE, "Configured inside n8n credentials; inbound webhook → WF-13.")}<p class="muted small mt16">Setup steps: <code>docs/SETUP.md</code>. Secret keys never go in the browser.</p></div>`;
   } else if (tab === "automations") {
     const log = await db.list("automation_log", { order: ["at", "desc"], limit: 60 });
-    st.innerHTML = `<p class="muted mb16">Every action below is sent to n8n at <code>${esc(CONFIG.N8N_WEBHOOK_BASE || "N8N_WEBHOOK_BASE (not set)")}/&lt;event&gt;</code>.</p><div class="de-grid g2"><div class="de-table-wrap"><table class="de-table"><tr><th>Event</th><th>What n8n does</th></tr>${Object.entries(AUTOMATIONS).map(([k, d]) => `<tr><td><code>${k}</code></td><td class="small">${d}</td></tr>`).join("")}</table></div>
+    st.innerHTML = `<p class="muted mb16">Every action below is sent to n8n at <code>${esc(CONFIG.N8N_WEBHOOK_BASE || "N8N_WEBHOOK_BASE (not set)")}/&lt;event&gt;</code>.</p><div class="de-grid g2"><div class="de-table-wrap"><table class="de-table"><tr><th>Event</th><th>Workflow</th><th>What n8n does</th></tr>${Object.entries(AUTOMATIONS).map(([k, [wf, d]]) => `<tr><td><code>${k}</code></td><td class="small nowrap">${wf}</td><td class="small">${d}</td></tr>`).join("")}</table></div>
       <div class="de-table-wrap"><table class="de-table"><tr><th>Recent</th><th>When</th><th>Delivered</th></tr>${log.map((l) => `<tr><td><code>${esc(l.event)}</code></td><td class="small">${new Date(l.at).toLocaleTimeString()}</td><td>${l.target ? (l.delivered ? "✓" : "✗") : "logged"}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">No events yet — try creating a lead.</td></tr>`}</table></div></div>`;
   }
 }
-const pkRow = (p) => `<div class="de-row pkr mb8"><input name="pn" placeholder="Package" value="${esc(p.name || "")}" style="flex:1"><input name="pp" type="number" placeholder="Price" value="${p.price || ""}" style="width:140px"><input name="pd" placeholder="Short description" value="${esc(p.desc || "")}" style="flex:2"></div>`;
+function pkRow(p) { return `<div class="de-row pkr mb8"><input name="pn" placeholder="Package" value="${esc(p.name || "")}" style="flex:1"><input name="pp" type="number" placeholder="Price" value="${p.price || ""}" style="width:140px"><input name="pd" placeholder="Short description" value="${esc(p.desc || "")}" style="flex:2"></div>`; }
 
 // ------------------------------------------------------------------ NOTIFICATIONS
 async function notifications(v) {

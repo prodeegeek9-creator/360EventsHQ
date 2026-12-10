@@ -33,7 +33,7 @@ class LocalDB {
   }
   _load() {
     try { this.data = JSON.parse(localStorage.getItem(KEY)); } catch { this.data = null; }
-    if (!this.data || this.data.__v !== 2) { this.data = buildSeed(); this._save(); }
+    if (!this.data || this.data.__v !== buildSeed.VERSION) { this.data = buildSeed(); this._save(); }
   }
   _save() { localStorage.setItem(KEY, JSON.stringify(this.data)); }
   reset() { localStorage.removeItem(KEY); localStorage.removeItem(SESSION_KEY); this._load(); }
