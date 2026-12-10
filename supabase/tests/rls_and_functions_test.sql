@@ -39,4 +39,4 @@ set role authenticated; select set_config('request.jwt.claim.sub','33333333-3333
 insert into vendors (id, owner_id, business_name, slug, category, status, verified) values ('vv','33333333-3333-3333-3333-333333333333','Vee Co','vee','dj','approved',true);
 select status, verified from vendors where id='vv';
 update vendors set status='approved' where id='vv'; select status from vendors where id='vv';
-reset role; set role anon; select count(*) anon_sees_pending_vendor from vendors where id='vv';
+reset role; select set_config('request.jwt.claim.sub','',false), set_config('request.jwt.claim.role','anon',false); set role anon; select count(*) anon_sees_pending_vendor from vendors where id='vv';  -- expect 0

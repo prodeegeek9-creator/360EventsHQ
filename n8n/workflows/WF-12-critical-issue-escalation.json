@@ -1,0 +1,277 @@
+{
+  "name": "WF-12 · Critical issue escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/incident.critical",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "d90ff8de-97dd-55c8-a287-f8d91ad83a46",
+      "name": "Webhook: incident.critical",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ad6eb528-15e5-5710-8efd-4420bf9e128f"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/logistics.escalated",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "21da73d5-3211-5833-a67a-68c1f24cffd8",
+      "name": "Webhook: logistics.escalated",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        180
+      ],
+      "webhookId": "751b0950-d20d-547b-aa77-43db9f2aedfb"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "fc31c73b-0daf-58cd-a4e5-0c50f6258a52",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// WF-12 — Critical issue escalation\n// Critical incident or unconfirmed critical logistics: WhatsApp + email the owner and coordinators immediately. Hourly sweep escalates critical items still unconfirmed 3 days before the event.\n\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\nconst APP = ($env.APP_URL || 'https://downtownevents.com').replace(/\\/$/, '');\nconst sb = (path, method = 'GET', body) => this.helpers.httpRequest({ method, url: `${SB}/rest/v1/${path}`, json: true, body,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' } });\nconst one = async (path) => (await sb(path + (path.includes('?') ? '&' : '?') + 'limit=1'))[0] || null;\nconst enc = encodeURIComponent;\nconst naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');\nconst day = (d) => d ? new Date(d + (String(d).length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';\nconst isoDay = (offset = 0) => { const d = new Date(Date.now() + 3600e3); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }; // Lagos = UTC+1\nconst msisdn = (p) => { let s = String(p || '').replace(/\\D/g, ''); if (s.startsWith('0')) s = '234' + s.slice(1); return s.length >= 11 ? s : ''; };\nconst layout = (title, html) => `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1d1b18;line-height:1.5\"><div style=\"padding:20px 0 8px;font-weight:700;font-size:18px\">Downtown <span style=\"color:#b5552f\">Events</span></div><h2 style=\"font-size:20px;margin:8px 0 12px\">${title}</h2>${html}<p style=\"color:#8a847c;font-size:12px;margin-top:32px;border-top:1px solid #eee;padding-top:12px\">Sent with Downtown Events · <a href=\"${APP}\" style=\"color:#8a847c\">${APP.replace(/^https?:\\/\\//, '')}</a></p></div>`;\nconst btn = (href, label) => `<p style=\"margin:20px 0\"><a href=\"${href}\" style=\"background:#b5552f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600\">${label}</a></p>`;\nconst out = [];\nconst wa = (phone, message, meta = {}) => { const n = msisdn(phone); if (n) out.push({ json: { channel: 'whatsapp', chatId: `${n}@c.us`, to: n, message, ...meta } }); };\nconst mail = (to, subject, html, meta = {}) => { if (to) out.push({ json: { channel: 'email', to, subject, html: layout(subject, html), ...meta } }); };\nconst inbound = $input.first().json || {};\nconst body = inbound.body || {};\nconst p = body.payload || {};\nconst event = body.event || '';\nconst requireSecret = () => { const h = inbound.headers || {}; if ($env.N8N_WEBHOOK_SECRET && h['x-de-secret'] !== $env.N8N_WEBHOOK_SECRET) throw new Error('Rejected: missing or wrong X-DE-Secret'); };\nconst owner = async (wsId) => { const ws = await one(`workspaces?id=eq.${enc(wsId)}`); const pr = ws && ws.owner_id ? await one(`profiles?id=eq.${enc(ws.owner_id)}`) : null; return { ws, email: (pr && pr.email) || (ws && ws.email), phone: (pr && pr.phone) || (ws && ws.phone), name: (pr && pr.full_name) || (ws && ws.name) }; };\n\nconst alert = async (wsId, eventId, text, type) => {\n  const o = await owner(wsId);\n  const team = await sb(`workspace_members?workspace_id=eq.${enc(wsId)}&status=eq.active&role=in.(owner,admin,coordinator)`);\n  const phones = new Set([o.phone, ...team.map((m) => m.phone)].filter(Boolean));\n  for (const ph of phones) wa(ph, text, { workspace_id: wsId, event_id: eventId, message_type: type });\n  mail(o.email, '⚠️ ' + text.split('\\n')[0].replace(/\\*/g, ''), `<pre style=\"font-family:inherit;white-space:pre-wrap\">${text.replace(/\\*/g, '')}</pre>`, { workspace_id: wsId, event_id: eventId, message_type: type });\n};\nif (event === 'incident.critical') {\n  const i = await one(`incidents?id=eq.${enc(p.incident_id)}`); if (!i) return [];\n  const e = await one(`events?id=eq.${enc(i.event_id)}`);\n  await alert(e.workspace_id, e.id, `🚨 *CRITICAL incident at ${e.title}*\\n${i.description}\\nReported by ${i.reported_by || 'team'}\\n${APP}/live.html?e=${e.id}`, 'incident_critical');\n  return out;\n}\nif (event === 'logistics.escalated') {\n  const l = await one(`logistics?id=eq.${enc(p.logistics_id)}`); if (!l) return [];\n  const e = await one(`events?id=eq.${enc(l.event_id)}`);\n  await alert(e.workspace_id, e.id, `⚠️ *Critical item not confirmed* — ${e.title} (${day(e.date)})\\n${l.item} (${l.category})\\n${APP}/dashboard.html#event/${e.id}/logistics`, 'logistics_escalated');\n  return out;\n}\n// hourly sweep: critical logistics not confirmed within 3 days of the event, escalated once\nfor (const l of await sb(`logistics?is_critical=eq.true&status=in.(not_started,in_progress,issue)&escalated_at=is.null&select=*,events!inner(id,title,date,workspace_id)&events.date=lte.${isoDay(3)}&events.date=gte.${isoDay(0)}`)) {\n  await alert(l.workspace_id, l.event_id, `⚠️ *Critical item not confirmed* — ${l.events.title} (${day(l.events.date)})\\n${l.item}\\n${APP}/dashboard.html#event/${l.event_id}/logistics`, 'logistics_escalated');\n  await sb(`logistics?id=eq.${enc(l.id)}`, 'PATCH', { escalated_at: new Date().toISOString() });\n}\n\nreturn out;\n"
+      },
+      "id": "179fd554-95e5-58be-9f21-ea6dee7f919b",
+      "name": "Build messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        160
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc0c1a39-f271-5cda-9e97-b2ab161e01b6",
+      "name": "Is WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.green-api.com/waInstance' + $env.GREENAPI_INSTANCE_ID + '/sendMessage/' + $env.GREENAPI_TOKEN }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chatId: $json.chatId, message: $json.message }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 20000
+            }
+          }
+        }
+      },
+      "id": "fd7c2b9b-db65-5847-99c9-dc71ea5f8790",
+      "name": "WhatsApp (GreenAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM || 'Downtown Events <hello@downtownevents.com>' }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "80440415-bb2e-5731-b1b6-f5988c5eb2ef",
+      "name": "Email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "Downtown Events SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\n// Send nodes replace each item with the provider response; itemMatching() walks back to the message that produced it.\nconst rows = $input.all().map((i, k) => { const b = $('Build messages').itemMatching(k).json;\n  return { workspace_id: b.workspace_id || null, event_id: b.event_id || null, channel: b.channel, recipient: b.to || '', message_type: b.message_type || '',\n    status: i.json.error ? 'failed' : 'sent', error: i.json.error ? String(i.json.error.message || i.json.error).slice(0, 500) : null, sent_at: new Date().toISOString() }; });\nif (rows.length) await this.helpers.httpRequest({ method: 'POST', url: `${SB}/rest/v1/notifications_log`, json: true, body: rows,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } });\nreturn [{ json: { logged: rows.length } }];\n"
+      },
+      "id": "7752ceec-428f-50c9-bbcb-947df80ec248",
+      "name": "Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: incident.critical": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: logistics.escalated": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build messages": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp (GreenAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp (GreenAPI)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email (SMTP)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "downtown-events"
+    }
+  ],
+  "pinData": {},
+  "staticData": null,
+  "description": "Critical incident or unconfirmed critical logistics: WhatsApp + email the owner and coordinators immediately. Hourly sweep escalates critical items still unconfirmed 3 days before the event."
+}

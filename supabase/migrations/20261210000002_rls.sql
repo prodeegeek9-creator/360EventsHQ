@@ -142,6 +142,7 @@ begin
   -- money movement (deposit held / released / refunded) only happens server-side after verification
   new.escrow_status := old.escrow_status; new.amount := old.amount; new.deposit_amount := old.deposit_amount; new.platform_fee := old.platform_fee;
   new.released_at := old.released_at; new.refunded_at := old.refunded_at;
+  new.payout_status := old.payout_status; new.payout_ref := old.payout_ref; new.payout_error := old.payout_error;
   if new.status in ('deposit_paid','completed') and new.status is distinct from old.status then new.status := old.status; end if;
   if owns_vendor(old.vendor_id) and not (old.requester_id = me()) then
     if not (old.status = 'requested' and new.status in ('accepted','declined')) and new.status is distinct from old.status then new.status := old.status; end if;

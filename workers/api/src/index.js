@@ -105,7 +105,7 @@ async function n8n(env, event, payload, workflow) {
     try {
       const r = await fetch(`${env.N8N_WEBHOOK_BASE.replace(/\/$/, "")}/${event}`, {
         method: "POST", headers: { "Content-Type": "application/json", ...(env.N8N_WEBHOOK_SECRET ? { "X-DE-Secret": env.N8N_WEBHOOK_SECRET } : {}) },
-        body: JSON.stringify({ event, workflow, source: "worker", at: new Date().toISOString(), ...payload }),
+        body: JSON.stringify({ event, payload, workflow, sent_at: new Date().toISOString(), source: "worker" }),   // same shape as the browser bus
       });
       delivered = r.ok; if (!r.ok) error = `n8n ${r.status}`;
     } catch (e) { error = String(e.message || e); }
@@ -226,7 +226,7 @@ const FULFIL = {
   },
   async ticket(env, m, v) {
     const tickets = await sb(env).rpc("issue_tickets", { p_order: m.order_id, p_ref: v.ref });
-    await n8n(env, "tickets.issued", { order_id: m.order_id, email: v.email, tickets }, "WF-15");
+    await n8n(env, "ticket.purchased", { order_id: m.order_id, email: v.email, tickets }, "WF-18");
     return { order_id: m.order_id, tickets };
   },
   async subscription(env, m, v) { return activatePlan(env, m.plan, m, v); },
@@ -323,7 +323,7 @@ async function escrowRelease(req, env, ctx) {
   if (b.event_date && b.event_date > today() && profile?.role !== "admin") throw new HttpError(409, "Escrow can be released after the event date");
   const pct = Number(env.PLATFORM_FEE_PERCENT || 5);
   const fee = Math.round(Number(b.deposit_amount) * pct / 100);
-  const [nb] = await db.update("bookings", { id: b.id }, { status: "completed", escrow_status: "released", released_at: new Date().toISOString(), delivered_at: b.delivered_at || new Date().toISOString(), platform_fee: fee });
+  const [nb] = await db.update("bookings", { id: b.id }, { status: "completed", escrow_status: "released", released_at: new Date().toISOString(), delivered_at: b.delivered_at || new Date().toISOString(), platform_fee: fee, payout_status: "pending" });
   const vendor = await db.one("vendors", { id: b.vendor_id });
   await notify(env, b.requester_id, "How was your vendor?", "Leave a review", `vendor.html?id=${b.vendor_id}#reviews`);
   await notify(env, vendor?.owner_id, "Escrow released", `₦${(Number(b.deposit_amount) - fee).toLocaleString("en-NG")} is on its way to your bank`, "vendor-dashboard.html#earnings");

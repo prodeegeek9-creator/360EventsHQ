@@ -1,0 +1,249 @@
+{
+  "name": "WF-09 · Post-event feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/feedback.submitted",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "d044f0a5-4aef-50f3-8e8f-ca4798370e6a",
+      "name": "Webhook: feedback.submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e6ba6865-77fe-5ea4-85ce-864ceba64b5d"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * *"
+            }
+          ]
+        }
+      },
+      "id": "abc59ee9-2829-5813-916b-6b2592448943",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// WF-09 — Post-event feedback\n// Daily 11:00: guests and the client of events that ended yesterday get the feedback form. Low ratings alert the planner immediately.\n\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\nconst APP = ($env.APP_URL || 'https://downtownevents.com').replace(/\\/$/, '');\nconst sb = (path, method = 'GET', body) => this.helpers.httpRequest({ method, url: `${SB}/rest/v1/${path}`, json: true, body,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' } });\nconst one = async (path) => (await sb(path + (path.includes('?') ? '&' : '?') + 'limit=1'))[0] || null;\nconst enc = encodeURIComponent;\nconst naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');\nconst day = (d) => d ? new Date(d + (String(d).length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';\nconst isoDay = (offset = 0) => { const d = new Date(Date.now() + 3600e3); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }; // Lagos = UTC+1\nconst msisdn = (p) => { let s = String(p || '').replace(/\\D/g, ''); if (s.startsWith('0')) s = '234' + s.slice(1); return s.length >= 11 ? s : ''; };\nconst layout = (title, html) => `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1d1b18;line-height:1.5\"><div style=\"padding:20px 0 8px;font-weight:700;font-size:18px\">Downtown <span style=\"color:#b5552f\">Events</span></div><h2 style=\"font-size:20px;margin:8px 0 12px\">${title}</h2>${html}<p style=\"color:#8a847c;font-size:12px;margin-top:32px;border-top:1px solid #eee;padding-top:12px\">Sent with Downtown Events · <a href=\"${APP}\" style=\"color:#8a847c\">${APP.replace(/^https?:\\/\\//, '')}</a></p></div>`;\nconst btn = (href, label) => `<p style=\"margin:20px 0\"><a href=\"${href}\" style=\"background:#b5552f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600\">${label}</a></p>`;\nconst out = [];\nconst wa = (phone, message, meta = {}) => { const n = msisdn(phone); if (n) out.push({ json: { channel: 'whatsapp', chatId: `${n}@c.us`, to: n, message, ...meta } }); };\nconst mail = (to, subject, html, meta = {}) => { if (to) out.push({ json: { channel: 'email', to, subject, html: layout(subject, html), ...meta } }); };\nconst inbound = $input.first().json || {};\nconst body = inbound.body || {};\nconst p = body.payload || {};\nconst event = body.event || '';\nconst requireSecret = () => { const h = inbound.headers || {}; if ($env.N8N_WEBHOOK_SECRET && h['x-de-secret'] !== $env.N8N_WEBHOOK_SECRET) throw new Error('Rejected: missing or wrong X-DE-Secret'); };\nconst owner = async (wsId) => { const ws = await one(`workspaces?id=eq.${enc(wsId)}`); const pr = ws && ws.owner_id ? await one(`profiles?id=eq.${enc(ws.owner_id)}`) : null; return { ws, email: (pr && pr.email) || (ws && ws.email), phone: (pr && pr.phone) || (ws && ws.phone), name: (pr && pr.full_name) || (ws && ws.name) }; };\n\nif (event === 'feedback.submitted') {\n  const f = await one(`feedback?id=eq.${enc(p.feedback_id)}`) || (p.event_id ? await one(`feedback?event_id=eq.${enc(p.event_id)}&order=created_at.desc`) : null);\n  if (!f || f.rating > 2) return [];\n  const e = await one(`events?id=eq.${enc(f.event_id)}`); const o = await owner(f.workspace_id);\n  wa(o.phone, `⚠️ Low rating (${f.rating}/5) for ${e.title} from ${f.respondent_name}: \"${(f.comment || '').slice(0, 200)}\"\\n${APP}/dashboard.html#event/${e.id}/feedback`, { workspace_id: f.workspace_id, event_id: e.id, message_type: 'low_rating_alert' });\n  return out;\n}\nfor (const e of await sb(`events?date=eq.${isoDay(-1)}&status=in.(live,completed,confirmed)`)) {\n  const link = `${APP}/feedback.html?e=${enc(e.id)}`;\n  const meta = { workspace_id: e.workspace_id, event_id: e.id, message_type: 'feedback_request' };\n  for (const g of await sb(`guests?event_id=eq.${enc(e.id)}&or=(checked_in.eq.true,rsvp_status.eq.attending)`)) {\n    wa(g.phone, `Thank you for celebrating *${e.title}* with us yesterday 🙏\\nHow was it? 1-minute feedback: ${link}`, meta);\n    if (!g.phone) mail(g.email, `How was ${e.title}?`, `<p>Thanks for coming! Tell us how it went in under a minute.</p>${btn(link, 'Leave feedback')}`, meta);\n  }\n  const c = e.client_id ? await one(`clients?id=eq.${enc(e.client_id)}`) : null;\n  if (c) mail(c.email, `Thank you — how did we do?`, `<p>Dear ${c.full_name}, thank you for trusting us with <b>${e.title}</b>. Your feedback helps us improve and (with your permission) appears on our profile.</p>${btn(link + '&r=client', 'Rate your planner')}`, { ...meta, message_type: 'client_feedback_request' });\n}\n\nreturn out;\n"
+      },
+      "id": "179fd554-95e5-58be-9f21-ea6dee7f919b",
+      "name": "Build messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        160
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc0c1a39-f271-5cda-9e97-b2ab161e01b6",
+      "name": "Is WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.green-api.com/waInstance' + $env.GREENAPI_INSTANCE_ID + '/sendMessage/' + $env.GREENAPI_TOKEN }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chatId: $json.chatId, message: $json.message }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 20000
+            }
+          }
+        }
+      },
+      "id": "fd7c2b9b-db65-5847-99c9-dc71ea5f8790",
+      "name": "WhatsApp (GreenAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM || 'Downtown Events <hello@downtownevents.com>' }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "80440415-bb2e-5731-b1b6-f5988c5eb2ef",
+      "name": "Email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "Downtown Events SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\n// Send nodes replace each item with the provider response; itemMatching() walks back to the message that produced it.\nconst rows = $input.all().map((i, k) => { const b = $('Build messages').itemMatching(k).json;\n  return { workspace_id: b.workspace_id || null, event_id: b.event_id || null, channel: b.channel, recipient: b.to || '', message_type: b.message_type || '',\n    status: i.json.error ? 'failed' : 'sent', error: i.json.error ? String(i.json.error.message || i.json.error).slice(0, 500) : null, sent_at: new Date().toISOString() }; });\nif (rows.length) await this.helpers.httpRequest({ method: 'POST', url: `${SB}/rest/v1/notifications_log`, json: true, body: rows,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } });\nreturn [{ json: { logged: rows.length } }];\n"
+      },
+      "id": "7752ceec-428f-50c9-bbcb-947df80ec248",
+      "name": "Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: feedback.submitted": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build messages": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp (GreenAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp (GreenAPI)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email (SMTP)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "downtown-events"
+    }
+  ],
+  "pinData": {},
+  "staticData": null,
+  "description": "Daily 11:00: guests and the client of events that ended yesterday get the feedback form. Low ratings alert the planner immediately."
+}

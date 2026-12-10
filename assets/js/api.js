@@ -56,7 +56,7 @@ export async function inviteMember(ws, { email, full_name, role, phone }) {
   if (limit && count >= limit) throw new Error(`Your ${PLANS[ws.plan].name} plan includes ${limit} team seat(s). Upgrade to add more.`);
   const token = uid("inv_");
   const m = await db.insert("workspace_members", { workspace_id: ws.id, user_id: null, role, status: "invited", email: email.toLowerCase(), full_name: full_name || "", phone: phone || "", invite_token: token });
-  await emit("team.invited", { workspace: ws.name, email, role, link: `${location.origin}/signup.html?invite=${token}` });
+  await emit("team.invited", { workspace_id: ws.id, member_id: m.id, workspace: ws.name, email, role, link: `${location.origin}/signup.html?invite=${token}` });
   return m;
 }
 export async function acceptInvite(user, token) {
@@ -149,6 +149,20 @@ const TASK_TEMPLATES = {
     ["Send invitations", 60, "Guests"], ["Pay vendor deposits", 45, "Vendors"], ["Chase pending RSVPs", 21, "Guests"], ["Confirm final headcount with caterer", 10, "Final prep"],
     ["Print seating chart & QR check-in list", 3, "Final prep"], ["Team briefing", 0, "Event day"], ["Send thank-you & feedback request", -2, "Post-event"]],
 };
+// Checklist templates per event type (10): the default checklist plus the steps specific to that kind of event.
+const TASK_EXTRAS = {
+  wedding: [["Book officiant / church or registry", 110, "Vendors"], ["Menu tasting with caterer", 40, "Design"], ["Dress & suit fittings", 30, "Design"], ["Order of service printed", 7, "Final prep"], ["Rehearsal with bridal party", 1, "Final prep"]],
+  traditional: [["Agree list of items with the bride's family", 90, "Planning"], ["Book MC fluent in the family's language", 80, "Vendors"], ["Order aso-ebi fabric and share prices", 75, "Design"], ["Confirm traditional items (kola, drinks, gifts)", 14, "Logistics"], ["Brief family elders on programme", 2, "Final prep"]],
+  corporate: [["Agree objectives and KPIs with stakeholders", 110, "Planning"], ["Approve branding and stage design", 45, "Design"], ["Collect speaker slides", 7, "Final prep"], ["AV technical rehearsal", 1, "Final prep"], ["Send attendee survey and report to client", -3, "Post-event"]],
+  conference: [["Open call for speakers", 120, "Planning"], ["Set up ticket types and early-bird pricing", 100, "Guests"], ["Publish agenda on the event site", 45, "Guests"], ["Print badges and lanyards", 5, "Final prep"], ["Share session recordings", -5, "Post-event"]],
+  birthday: [["Choose theme and colour palette", 60, "Design"], ["Order cake", 14, "Vendors"], ["Plan surprise moment / toasts", 10, "Design"], ["Prepare party favours", 5, "Final prep"]],
+  party: [["Book DJ / live band", 45, "Vendors"], ["Plan drinks and bar service", 21, "Vendors"], ["Arrange security and gate list", 7, "Logistics"], ["Confirm noise permit / estate approval", 7, "Logistics"]],
+  memorial: [["Confirm service venue and clergy", 30, "Vendors"], ["Prepare programme and tribute brochure", 14, "Design"], ["Collect photos for slideshow", 10, "Design"], ["Arrange reception catering", 10, "Vendors"], ["Thank-you notes to family and friends", -7, "Post-event"]],
+  religious: [["Confirm programme with church/mosque leadership", 45, "Planning"], ["Book choir / praise team", 30, "Vendors"], ["Arrange ushers and seating", 7, "Logistics"], ["Prepare offering/thanksgiving logistics", 3, "Final prep"]],
+  baby: [["Choose naming ceremony officiant", 21, "Vendors"], ["Order souvenirs", 14, "Vendors"], ["Plan gift table and registry", 10, "Guests"], ["Prepare quiet room for mother and baby", 2, "Final prep"]],
+  concert: [["Sign artist contracts and riders", 90, "Vendors"], ["Set up ticket tiers on the event site", 75, "Guests"], ["Stage, lighting and sound plot approved", 30, "Design"], ["Security and crowd-control plan", 14, "Logistics"], ["Sound check", 0, "Event day"]],
+};
+for (const [type, extra] of Object.entries(TASK_EXTRAS)) TASK_TEMPLATES[type] = [...TASK_TEMPLATES.default, ...extra].sort((a, b) => b[1] - a[1]);
 const LOGISTICS_TEMPLATES = {
   wedding: [["Decor", "Centrepieces", 30], ["Decor", "Stage backdrop", 1], ["AV Equipment", "Wireless mics", 4], ["AV Equipment", "Speakers + mixer", 1], ["Power", "Generator (backup)", 1], ["Transport", "Bridal car", 1], ["Catering Supplies", "Chafing dishes", 30], ["Security", "Gate staff", 6]],
   corporate: [["AV Equipment", "Projector + screens", 2], ["AV Equipment", "Lectern mic", 1], ["Decor", "Branded backdrop", 1], ["Power", "Generator (backup)", 1], ["Security", "Accreditation desk", 1], ["Catering Supplies", "Coffee station", 2]],
@@ -220,7 +234,7 @@ export async function setTaskStatus(task, status) {
 export async function setLogistics(item, patch, ev) {
   const it = await db.update("logistics", item.id, patch);
   if ((patch.is_critical && it.status !== "delivered") || patch.status === "issue")
-    await emit("logistics.escalated", { event_id: it.event_id, item: it.item, status: it.status }); // WhatsApp team lead
+    await emit("logistics.escalated", { workspace_id: it.workspace_id, logistics_id: it.id, event_id: it.event_id, item: it.item, status: it.status }); // WhatsApp team lead
   return it;
 }
 
@@ -503,7 +517,7 @@ export async function checkIn(eventId, code, by = "") {
 }
 export async function logIncident(ev, user, { description, severity }) {
   const inc = await db.insert("incidents", { event_id: ev.id, workspace_id: ev.workspace_id, reported_by: user.full_name, description, severity, resolved: false });
-  if (severity === "critical" || severity === "high") await emit("incident.critical", { event_id: ev.id, description, severity, reported_by: user.full_name }); // WF-12
+  if (severity === "critical" || severity === "high") await emit("incident.critical", { workspace_id: ev.workspace_id, incident_id: inc.id, event_id: ev.id, description, severity, reported_by: user.full_name }); // WF-12
   return inc;
 }
 export async function submitFeedback(ev, f) {

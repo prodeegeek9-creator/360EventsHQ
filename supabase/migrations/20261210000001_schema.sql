@@ -239,6 +239,7 @@ create table if not exists bookings (
   status text not null default 'requested' check (status in ('requested','accepted','declined','deposit_paid','completed','cancelled','disputed')),
   escrow_status text not null default 'none' check (escrow_status in ('none','held','released','refunded')),
   notes text default '', dispute_reason text, delivered_at timestamptz, released_at timestamptz, refunded_at timestamptz,
+  payout_status text not null default 'none' check (payout_status in ('none','pending','paid','failed')), payout_ref text, payout_error text,   -- WF-19 vendor transfer
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 alter table vendor_availability add constraint availability_booking_fk foreign key (booking_id) references bookings(id) on delete cascade;

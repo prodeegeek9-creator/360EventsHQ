@@ -23,84 +23,67 @@
         <span style="white-space:nowrap">downtown <span style="color:var(--orange);">events</span></span>
       </div>
       <div style="flex:1;"></div>
-      <a href="dashboard.html" style="font-size:14.5px; font-weight:600; cursor:pointer; text-decoration:none; color:inherit;">Login</a>
-      <button style="padding:11px 20px; border-radius:12px; border:none; background:var(--orange); color:#fff; font-weight:600; font-size:14.5px; cursor:pointer;" onclick="location.href='dashboard.html'">Start Free Trial</button>
+      <a href="login.html" style="font-size:14.5px; font-weight:600; cursor:pointer; text-decoration:none; color:inherit;">Login</a>
+      <button style="padding:11px 20px; border-radius:12px; border:none; background:var(--orange); color:#fff; font-weight:600; font-size:14.5px; cursor:pointer;" onclick="location.href='signup.html'">Start Free Trial</button></button>
     </nav>
 
     <div style="max-width:1100px; margin:0 auto; padding:56px 44px 70px;">
       <div style="text-align:center; margin-bottom:30px;">
         <h1 style="font-family:'Poppins',sans-serif; font-weight:700; font-size:42px; letter-spacing:-.02em; margin:0 0 12px;">Simple, transparent pricing</h1>
-        <p style="font-size:16.5px; color:var(--text-soft); margin:0 0 26px;">Choose the plan that fits your role. Cancel anytime.</p>
-        <div style="display:inline-flex; align-items:center; gap:5px; padding:5px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border);">
-          <button onclick="" style="padding:9px 18px; border-radius:9px; border:none; cursor:pointer; font-weight:600; font-size:13.5px; background:var(--bg-card); color:var(--text); box-shadow:var(--shadow-sm);">Monthly</button>
-          
-          
-          <button onclick="" style="padding:9px 18px; border-radius:9px; border:none; cursor:pointer; font-weight:600; font-size:13.5px; background:transparent; color:var(--text-soft);">Annual <span style="font-size:11px; color:var(--orange);">-20%</span></button>
+        <p style="font-size:16.5px; color:var(--text-soft); margin:0 0 26px;">Pay in naira by card, bank transfer or USSD. Cancel anytime.</p>
+        <div id="bill" style="display:inline-flex; align-items:center; gap:5px; padding:5px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border);">
+          <button data-b="m" style="padding:9px 18px; border-radius:9px; border:none; cursor:pointer; font-weight:600; font-size:13.5px; background:var(--bg-card); color:var(--text); box-shadow:var(--shadow-sm);">Monthly</button>
+          <button data-b="a" style="padding:9px 18px; border-radius:9px; border:none; cursor:pointer; font-weight:600; font-size:13.5px; background:transparent; color:var(--text-soft);">Annual <span style="font-size:11px; color:#22c55e;">save 20%</span></button>
         </div>
       </div>
-
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:22px; align-items:start;">
-
-<div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); box-shadow:var(--shadow-sm); ">
-  
-  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Starter</div>
-  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For Vendors</div>
-  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;">₦8k</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;">/mo</span></div>
-  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;">billed monthly</div>
-  <button onclick="location.href='dashboard.html'" style="width:100%; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text);">Start Free Trial</button>
-  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;">
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Vendor marketplace listing</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Up to 20 portfolio photos</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 3 booking packages</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> In-app messaging</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Standard support</div>
-  </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:22px; align-items:start;">
+<div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Free</div>
+  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">Try it on one event</div>
+  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;">₦0</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;">forever</span></div>
+  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;" >No card required</div>
+  <a href="signup.html?plan=free" style="display:block; text-align:center; text-decoration:none; width:100%; box-sizing:border-box; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text);">Start free</a>
+  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;"><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 1 active event</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Up to 50 guests</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 5 leads in the CRM</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 1 payment milestone per invoice</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Event website + RSVP + QR check-in</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Vendor marketplace access</div></div>
 </div>
-
-<div style="position:relative; padding:30px 24px; border-radius:16px; background:var(--bg-card); border:2px solid var(--orange); box-shadow:var(--shadow); transform:scale(1.03);">
-  <span style="position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:700; padding:5px 14px; border-radius:999px; background:var(--orange); color:#fff;">MOST POPULAR</span>
-  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Professional</div>
-  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For Event Planners</div>
-  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;">₦24k</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;">/mo</span></div>
-  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;">billed monthly</div>
-  <button onclick="location.href='dashboard.html'" style="width:100%; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:none; background:var(--orange); color:#fff;">Start Free Trial</button>
-  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;">
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Everything in Starter</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Unlimited event websites</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Branded subdomain</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Drag & drop builder</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> RSVP & guest management</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Payments & escrow</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Priority support</div>
-  </div>
+<div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:2px solid var(--orange); box-shadow:var(--shadow); transform:scale(1.03);"><span style="position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:700; padding:5px 14px; border-radius:999px; background:var(--orange); color:#fff;">MOST POPULAR</span>
+  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Pro</div>
+  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For independent planners</div>
+  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;" data-m="15000" data-a="144000">₦15,000</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;" data-per>/mo</span></div>
+  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;" data-note>billed monthly</div>
+  <a href="signup.html?plan=pro" style="display:block; text-align:center; text-decoration:none; width:100%; box-sizing:border-box; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:none; background:var(--orange); color:#fff;">Start 30-day Pro trial</a>
+  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;"><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 10 active events, 500 guests each</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 3 team seats with roles</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Unlimited leads, proposals and milestones</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> WhatsApp invitations + automations</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Gemini AI: timelines, budgets, run sheets, emails</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Client portal + document acknowledgement</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Full analytics</div></div>
 </div>
-
-<div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); box-shadow:var(--shadow-sm); ">
-  
-  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Enterprise</div>
-  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For Large Agencies</div>
-  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;">Custom</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;"></span></div>
-  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;">Tailored to your agency</div>
-  <button onclick="location.href='mailto:hello@downtownevents.com'" style="width:100%; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text);">Contact Sales</button>
-  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;">
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Everything in Professional</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Custom domain & white-label</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Team seats & roles</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Advanced analytics</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> API access</div>
-    <div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Dedicated manager</div>
-  </div>
+<div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Agency</div>
+  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For teams and agencies</div>
+  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;" data-m="35000" data-a="336000">₦35,000</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;" data-per>/mo</span></div>
+  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;" data-note>billed monthly</div>
+  <a href="signup.html?plan=agency" style="display:block; text-align:center; text-decoration:none; width:100%; box-sizing:border-box; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text);">Start 30-day trial</a>
+  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;"><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Unlimited events and guests</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> 10 team seats</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Everything in Pro</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Your branding on sites, portal and emails</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Analytics export</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Priority support</div></div>
 </div>
-</div>
-
-<div style="text-align:center; margin-top:40px; font-size:14px; color:var(--text-mut);">All plans include a 14-day free trial · No credit card required · Secure escrow payments</div>
+      </div>
+      <h2 style="font-family:'Poppins',sans-serif; font-weight:700; font-size:26px; text-align:center; margin:56px 0 8px;">Are you a vendor?</h2>
+      <p style="text-align:center; color:var(--text-soft); margin:0 0 24px;">Get booked by planners across Nigeria. Deposits are held in escrow, so you always get paid.</p>
+      <div style="max-width:420px; margin:0 auto;"><div style="position:relative; padding:28px 24px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+  <div style="font-family:'Poppins',sans-serif; font-weight:600; font-size:19px;">Vendor listing</div>
+  <div style="font-size:13.5px; color:var(--text-mut); margin-bottom:18px;">For caterers, decorators, photographers, venues…</div>
+  <div style="display:flex; align-items:flex-end; gap:5px; margin-bottom:4px;"><span style="font-family:'Poppins',sans-serif; font-weight:700; font-size:38px;" data-m="8000" data-a="76800">₦8,000</span><span style="font-size:14px; color:var(--text-mut); margin-bottom:7px;" data-per>/mo</span></div>
+  <div style="font-size:12.5px; color:var(--text-mut); margin-bottom:20px;" data-note>billed monthly · 14-day free trial</div>
+  <a href="vendor-register.html" style="display:block; text-align:center; text-decoration:none; width:100%; box-sizing:border-box; padding:13px; border-radius:11px; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text);">List my business</a>
+  <div style="border-top:1px solid var(--border); margin:20px 0; padding-top:18px; display:flex; flex-direction:column; gap:11px;"><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Verified marketplace listing (CAC + ID checked)</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Packages, portfolio, FAQs and availability calendar</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Booking requests with deposits held in escrow</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Payout to your bank after each event (5% platform fee)</div><div style="display:flex; align-items:flex-start; gap:9px; font-size:13.5px; color:var(--text-soft);"><span style="color:#22c55e; flex-shrink:0;">✔</span> Reviews and performance score</div></div>
+</div></div>
+      <div style="text-align:center; margin-top:40px; font-size:14px; color:var(--text-mut);">Guests never pay to RSVP · Event tickets: organisers keep 100% of the ticket price, gateway fees apply · <a href="help.html#payments" style="color:inherit;">Payments &amp; escrow FAQ</a></div>
     </div>
   </div>
-  
-
-  <!-- ===== MOBILE ===== -->
-  </div>
-
-<script>document.addEventListener('DOMContentLoaded',()=>lucide.createIcons());</script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>lucide.createIcons());
+document.querySelectorAll('#bill [data-b]').forEach((b)=>b.onclick=()=>{
+  const annual=b.dataset.b==='a';
+  document.querySelectorAll('#bill [data-b]').forEach((x)=>{const on=x===b; x.style.background=on?'var(--bg-card)':'transparent'; x.style.color=on?'var(--text)':'var(--text-soft)'; x.style.boxShadow=on?'var(--shadow-sm)':'none';});
+  document.querySelectorAll('[data-m]').forEach((el)=>{el.textContent='₦'+Number(annual?el.dataset.a:el.dataset.m).toLocaleString('en-NG'); el.nextElementSibling.textContent=annual?'/yr':'/mo';});
+  document.querySelectorAll('[data-note]').forEach((el)=>{el.textContent=el.textContent.replace(/billed (monthly|annually)/,annual?'billed annually':'billed monthly');});
+  document.querySelectorAll('a[href*="plan=pro"],a[href*="plan=agency"]').forEach((a)=>{a.href=a.href.replace(/&interval=\w+/,'')+(annual?'&interval=annual':'');});
+});
+</script>
 </body>
 </html>

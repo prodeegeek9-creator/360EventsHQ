@@ -12,6 +12,11 @@ export const DOC_TYPES = [
   ["ros", "Run-of-show", "Chronological event-day programme"],
   ["guestlist", "Guest list with QR", "Printable check-in list with each guest's QR pass"],
   ["report", "Final event report", "Attendance, spend vs budget, incidents and feedback"],
+  ["seating", "Seating chart", "Guests grouped by table, with meal preferences"],
+  ["vendor_sheet", "Vendor contact & arrival sheet", "Every confirmed vendor with contact, amount and payment status"],
+  ["budget", "Budget report", "Estimated vs committed vs actual by category"],
+  ["checklist", "Planning checklist", "All tasks by phase with due dates and status"],
+  ["logistics", "Logistics & equipment list", "Items, quantities, status and critical flags"],
 ];
 
 const shell = (ws, title, body) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -67,6 +72,31 @@ export async function generate(type, eventId, opts = {}) {
       <h2>Spend by category</h2><table><tr><th>Category</th><th class="r">Estimated</th><th class="r">Committed</th><th class="r">Actual</th></tr>${ctx.budget.map((b) => `<tr><td>${esc(b.category)} — ${esc(b.description)}</td><td class="r">${money(b.estimated)}</td><td class="r">${money(b.committed)}</td><td class="r">${money(b.actual)}</td></tr>`).join("")}</table>
       <h2>Incident log</h2><table>${inc.map((i) => `<tr><td>${new Date(i.created_at).toLocaleString()}</td><td>${esc(i.severity)}</td><td>${esc(i.description)}</td><td>${esc(i.reported_by)}</td></tr>`).join("") || "<tr><td>No incidents logged.</td></tr>"}</table>
       <h2>Feedback</h2>${fb.map((f) => `<p><b>${"★".repeat(f.rating)}</b> ${esc(f.comment)} <span class="muted">— ${esc(f.respondent_name)} (${esc(f.respondent_type)})</span></p>`).join("") || "<p class='muted'>No feedback yet.</p>"}`;
+  } else if (type === "seating") {
+    title = `Seating chart — ${e.title}`;
+    const guests = (await db.list("guests", { eq: { event_id: e.id } })).filter((g) => g.rsvp_status === "attending");
+    const tables = {}; for (const g of guests) (tables[g.table_number || "Unassigned"] = tables[g.table_number || "Unassigned"] || []).push(g);
+    body = Object.keys(tables).sort((a, b) => (a === "Unassigned") - (b === "Unassigned") || a.localeCompare(b, undefined, { numeric: true })).map((t) =>
+      `<h2>Table ${esc(t)} <span class="muted">(${tables[t].reduce((s, g) => s + 1 + (g.plus_ones || 0), 0)} seats)</span></h2><table>${tables[t].map((g) => `<tr><td>${esc(g.full_name)}${g.plus_ones ? ` +${g.plus_ones}` : ""}</td><td>${esc(g.tier || "")}</td><td>${esc(g.meal_pref || "")}</td></tr>`).join("")}</table>`).join("") || "<p>No confirmed guests yet.</p>";
+  } else if (type === "vendor_sheet") {
+    title = `Vendor sheet — ${e.title}`;
+    const rows = [];
+    for (const v of ctx.vendors) { const vd = await db.get("vendors", v.vendor_id); rows.push(`<tr><td><b>${esc(vd?.business_name || "")}</b><br><span class="muted">${esc(vd?.category || "")}</span></td><td>${esc(vd?.contact_name || "")}<br>${esc(vd?.phone || "")}</td><td>${esc(v.status)}</td><td class="r">${money(v.agreed_amount)}</td><td class="r">${money(v.amount_paid)}</td><td>☐ arrived</td></tr>`); }
+    body = `<p>${fmtDate(e.date)} · ${esc(e.venue || "")}. Vendors should arrive at least 3 hours before guests.</p><table><tr><th>Vendor</th><th>Contact</th><th>Status</th><th class="r">Agreed</th><th class="r">Paid</th><th></th></tr>${rows.join("")}</table>`;
+  } else if (type === "budget") {
+    title = `Budget report — ${e.title}`;
+    const t = (k) => ctx.budget.reduce((s, b) => s + (b[k] || 0), 0);
+    body = `<table><tr><th>Event budget</th><td>${money(e.budget)}</td><th>Actual spend</th><td>${money(t("actual"))}</td></tr><tr><th>Committed</th><td>${money(t("committed"))}</td><th>Remaining</th><td>${money((e.budget || 0) - t("actual"))}</td></tr></table>
+      <h2>By category</h2><table><tr><th>Category</th><th>Item</th><th class="r">Estimated</th><th class="r">Committed</th><th class="r">Actual</th><th class="r">Variance</th></tr>${ctx.budget.map((b) => `<tr><td>${esc(b.category)}</td><td>${esc(b.description || "")}</td><td class="r">${money(b.estimated)}</td><td class="r">${money(b.committed)}</td><td class="r">${money(b.actual)}</td><td class="r">${money((b.estimated || 0) - (b.actual || 0))}</td></tr>`).join("")}</table>`;
+  } else if (type === "checklist") {
+    title = `Planning checklist — ${e.title}`;
+    const { PHASES } = await import("./api.js");
+    body = PHASES.map((ph) => { const ts = ctx.tasks.filter((t) => (t.phase || "Planning") === ph).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+      return ts.length ? `<h2>${esc(ph)}</h2><table>${ts.map((t) => `<tr><td>${t.status === "done" ? "☑" : "☐"} ${esc(t.title)}</td><td>${fmtDate(t.due_date)}</td><td>${esc(t.priority || "")}</td></tr>`).join("")}</table>` : ""; }).join("");
+  } else if (type === "logistics") {
+    title = `Logistics list — ${e.title}`;
+    const items = await db.list("logistics", { eq: { event_id: e.id } });
+    body = `<table><tr><th>Category</th><th>Item</th><th class="r">Qty</th><th>Status</th><th>Critical</th><th>Notes</th></tr>${items.map((l) => `<tr><td>${esc(l.category)}</td><td>${esc(l.item)}</td><td class="r">${l.quantity}</td><td>${esc(l.status.replace("_", " "))}</td><td>${l.is_critical ? "⚠ yes" : ""}</td><td>${esc(l.notes || "")}</td></tr>`).join("")}</table>`;
   }
   const html = shell(ws, title, body);
   await db.insert("documents", { event_id: e.id, workspace_id: e.workspace_id, type, title, file_url: "", generated_at: new Date().toISOString(), content: db.mode === "demo" ? "" : html });
