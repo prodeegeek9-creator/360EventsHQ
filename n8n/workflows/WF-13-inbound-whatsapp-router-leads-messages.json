@@ -1,0 +1,274 @@
+{
+  "name": "WF-13 · Inbound WhatsApp router + leads + messages",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/lead.created",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "aa35f250-ec27-5f9d-947d-e4079de91af2",
+      "name": "Webhook: lead.created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "07b589dc-fec8-5d9b-ac01-8f86dd25d08e"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/message.sent",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "881f5277-7e34-5d93-9082-4b1d417bccaf",
+      "name": "Webhook: message.sent",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        180
+      ],
+      "webhookId": "44858f87-5a6d-5051-af63-c4aef6416c73"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/greenapi.inbound",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "d2fa57d7-ce17-599f-a206-df834361aa41",
+      "name": "Webhook: greenapi.inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        360
+      ],
+      "webhookId": "5226021d-eaf5-5c13-bd0e-98170d686062"
+    },
+    {
+      "parameters": {
+        "jsCode": "// WF-13 — Inbound WhatsApp router + leads + messages\n// GreenAPI inbound webhook: known guest -> RSVP keywords; known vendor/client -> forwarded to the planner; unknown number -> new lead. Also notifies on new leads and marketplace messages.\n\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\nconst APP = ($env.APP_URL || 'https://downtownevents.com').replace(/\\/$/, '');\nconst sb = (path, method = 'GET', body) => this.helpers.httpRequest({ method, url: `${SB}/rest/v1/${path}`, json: true, body,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' } });\nconst one = async (path) => (await sb(path + (path.includes('?') ? '&' : '?') + 'limit=1'))[0] || null;\nconst enc = encodeURIComponent;\nconst naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');\nconst day = (d) => d ? new Date(d + (String(d).length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';\nconst isoDay = (offset = 0) => { const d = new Date(Date.now() + 3600e3); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }; // Lagos = UTC+1\nconst msisdn = (p) => { let s = String(p || '').replace(/\\D/g, ''); if (s.startsWith('0')) s = '234' + s.slice(1); return s.length >= 11 ? s : ''; };\nconst layout = (title, html) => `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1d1b18;line-height:1.5\"><div style=\"padding:20px 0 8px;font-weight:700;font-size:18px\">Downtown <span style=\"color:#b5552f\">Events</span></div><h2 style=\"font-size:20px;margin:8px 0 12px\">${title}</h2>${html}<p style=\"color:#8a847c;font-size:12px;margin-top:32px;border-top:1px solid #eee;padding-top:12px\">Sent with Downtown Events · <a href=\"${APP}\" style=\"color:#8a847c\">${APP.replace(/^https?:\\/\\//, '')}</a></p></div>`;\nconst btn = (href, label) => `<p style=\"margin:20px 0\"><a href=\"${href}\" style=\"background:#b5552f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600\">${label}</a></p>`;\nconst out = [];\nconst wa = (phone, message, meta = {}) => { const n = msisdn(phone); if (n) out.push({ json: { channel: 'whatsapp', chatId: `${n}@c.us`, to: n, message, ...meta } }); };\nconst mail = (to, subject, html, meta = {}) => { if (to) out.push({ json: { channel: 'email', to, subject, html: layout(subject, html), ...meta } }); };\nconst inbound = $input.first().json || {};\nconst body = inbound.body || {};\nconst p = body.payload || {};\nconst event = body.event || '';\nconst requireSecret = () => { const h = inbound.headers || {}; if ($env.N8N_WEBHOOK_SECRET && h['x-de-secret'] !== $env.N8N_WEBHOOK_SECRET) throw new Error('Rejected: missing or wrong X-DE-Secret'); };\nconst owner = async (wsId) => { const ws = await one(`workspaces?id=eq.${enc(wsId)}`); const pr = ws && ws.owner_id ? await one(`profiles?id=eq.${enc(ws.owner_id)}`) : null; return { ws, email: (pr && pr.email) || (ws && ws.email), phone: (pr && pr.phone) || (ws && ws.phone), name: (pr && pr.full_name) || (ws && ws.name) }; };\n\nif (event === 'lead.created') {\n  const l = await one(`leads?id=eq.${enc(p.lead_id)}`); if (!l) return [];\n  const o = await owner(l.workspace_id);\n  wa(o.phone, `🆕 New lead: ${l.full_name} (${l.source})\\n${l.event_type || ''} ${l.event_date || ''} ${l.budget_range || ''}\\n${l.phone || l.email || ''}\\n${APP}/dashboard.html#leads`, { workspace_id: l.workspace_id, message_type: 'new_lead' });\n  mail(o.email, `New lead: ${l.full_name}`, `<p><b>${l.full_name}</b> via ${l.source}</p><p>${l.event_type || ''} · ${l.event_date || ''} · ${l.budget_range || ''}<br>${l.phone || ''} ${l.email || ''}</p><p>${l.notes || ''}</p>${btn(APP + '/dashboard.html#leads', 'Open pipeline')}`, { workspace_id: l.workspace_id, message_type: 'new_lead' });\n  return out;\n}\nif (event === 'message.sent') {\n  const t = await one(`threads?id=eq.${enc(p.thread_id)}`); if (!t) return [];\n  const last = await one(`messages?thread_id=eq.${enc(t.id)}&order=created_at.desc`);\n  const v = await one(`vendors?id=eq.${enc(t.vendor_id)}`);\n  const toVendor = last && last.sender_id === t.planner_profile_id;\n  const target = toVendor ? { email: v && v.email, phone: v && (v.whatsapp || v.phone) } : await one(`profiles?id=eq.${enc(t.planner_profile_id)}`);\n  const link = toVendor ? `${APP}/vendor-dashboard.html#messages` : `${APP}/dashboard.html#vendors`;\n  if (target) mail(target.email, `New message: ${t.subject || 'booking'}`, `<p><b>${last.sender_name}</b> wrote:</p><blockquote>${String(last.body).slice(0, 600)}</blockquote>${btn(link, 'Reply')}`, { message_type: 'message_notification' });\n  return out;\n}\n// GreenAPI inbound (webhook path downtown/greenapi.inbound; configure it as the instance's incoming webhook URL)\nconst msg = inbound.body || {};\nif (msg.typeWebhook !== 'incomingMessageReceived') return [];\nconst from = String((msg.senderData && msg.senderData.sender) || '').replace('@c.us', '');\nconst text = ((msg.messageData && (msg.messageData.textMessageData || msg.messageData.extendedTextMessageData)) || {}).textMessage || ((msg.messageData && msg.messageData.extendedTextMessageData) || {}).text || '';\nconst local = '0' + from.slice(3);\nconst variants = [from, '+' + from, local].map(enc).join(',');\nconst guest = await one(`guests?phone=in.(${variants})&order=created_at.desc&select=*,events(id,title,date,workspace_id,status)`);\nif (guest && guest.events && ['planning', 'confirmed'].includes(guest.events.status)) {\n  const t = text.trim().toLowerCase();\n  if (/^(yes|y|attending|i will come|coming)\\b/.test(t)) { await sb(`guests?id=eq.${enc(guest.id)}`, 'PATCH', { rsvp_status: 'attending', responded_at: new Date().toISOString() }); wa(from, `Thank you! You're confirmed for *${guest.events.title}*. Your QR pass: ${APP}/ticket.html?g=${guest.id}`, { workspace_id: guest.events.workspace_id, event_id: guest.events.id, message_type: 'rsvp_whatsapp' }); return out; }\n  if (/^(no|n|not attending|can't|cannot)\\b/.test(t)) { await sb(`guests?id=eq.${enc(guest.id)}`, 'PATCH', { rsvp_status: 'declined', responded_at: new Date().toISOString() }); wa(from, `Thanks for letting us know. We'll miss you!`, { workspace_id: guest.events.workspace_id, event_id: guest.events.id, message_type: 'rsvp_whatsapp' }); return out; }\n}\nconst client = await one(`clients?phone=in.(${variants})`);\nconst vendor = !client && await one(`vendors?or=(phone.in.(${variants}),whatsapp.in.(${variants}))`);\nconst wsId = (client && client.workspace_id) || (guest && guest.events && guest.events.workspace_id) || $env.DEFAULT_INBOUND_WORKSPACE_ID;\nif (!wsId) return [];\nconst o = await owner(wsId);\nif (client || vendor || guest) {\n  const who = client ? `client ${client.full_name}` : vendor ? `vendor ${vendor.business_name}` : `guest ${guest.full_name}`;\n  wa(o.phone, `💬 WhatsApp from ${who} (+${from}):\\n\"${text.slice(0, 500)}\"`, { workspace_id: wsId, message_type: 'inbound_forward' });\n  if (client) { const conv = client.conversation || []; conv.push({ at: new Date().toISOString(), from: 'client', channel: 'whatsapp', body: text }); await sb(`clients?id=eq.${enc(client.id)}`, 'PATCH', { conversation: conv }); }\n  return out;\n}\n// unknown number -> lead for the default workspace (strict lookup; brief risk: WF-13 mis-routing)\nconst lead = (await sb('leads', 'POST', { workspace_id: wsId, full_name: (msg.senderData && msg.senderData.senderName) || '+' + from, phone: '+' + from, source: 'WhatsApp', notes: text.slice(0, 1000) }))[0];\nwa(from, `Hello! Thanks for contacting ${o.ws.name}. A planner will reply shortly. Tell us your event type, date and guest count to speed things up.`, { workspace_id: wsId, message_type: 'lead_autoreply' });\nwa(o.phone, `🆕 New WhatsApp lead +${from}: \"${text.slice(0, 300)}\"\\n${APP}/dashboard.html#leads`, { workspace_id: wsId, message_type: 'new_lead' });\n\nreturn out;\n"
+      },
+      "id": "179fd554-95e5-58be-9f21-ea6dee7f919b",
+      "name": "Build messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        160
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc0c1a39-f271-5cda-9e97-b2ab161e01b6",
+      "name": "Is WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.green-api.com/waInstance' + $env.GREENAPI_INSTANCE_ID + '/sendMessage/' + $env.GREENAPI_TOKEN }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chatId: $json.chatId, message: $json.message }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 20000
+            }
+          }
+        }
+      },
+      "id": "fd7c2b9b-db65-5847-99c9-dc71ea5f8790",
+      "name": "WhatsApp (GreenAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM || 'Downtown Events <hello@downtownevents.com>' }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "80440415-bb2e-5731-b1b6-f5988c5eb2ef",
+      "name": "Email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "Downtown Events SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\n// Send nodes replace each item with the provider response; itemMatching() walks back to the message that produced it.\nconst rows = $input.all().map((i, k) => { const b = $('Build messages').itemMatching(k).json;\n  return { workspace_id: b.workspace_id || null, event_id: b.event_id || null, channel: b.channel, recipient: b.to || '', message_type: b.message_type || '',\n    status: i.json.error ? 'failed' : 'sent', error: i.json.error ? String(i.json.error.message || i.json.error).slice(0, 500) : null, sent_at: new Date().toISOString() }; });\nif (rows.length) await this.helpers.httpRequest({ method: 'POST', url: `${SB}/rest/v1/notifications_log`, json: true, body: rows,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } });\nreturn [{ json: { logged: rows.length } }];\n"
+      },
+      "id": "7752ceec-428f-50c9-bbcb-947df80ec248",
+      "name": "Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: lead.created": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: message.sent": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: greenapi.inbound": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build messages": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp (GreenAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp (GreenAPI)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email (SMTP)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "downtown-events"
+    }
+  ],
+  "pinData": {},
+  "staticData": null,
+  "description": "GreenAPI inbound webhook: known guest -> RSVP keywords; known vendor/client -> forwarded to the planner; unknown number -> new lead. Also notifies on new leads and marketplace messages."
+}

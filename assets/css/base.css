@@ -1,0 +1,71 @@
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f8fa;
+    --bg-card: #ffffff;
+    --text: #0F172A;
+    --text-soft: #475569;
+    --text-mut: #94a3b8;
+    --border: #e7eaf0;
+    --navy: #0F172A;
+    --orange: #FF6B00;
+    --blue: #3B82F6;
+    --shadow: 0 10px 30px -12px rgba(15,23,42,.18);
+    --shadow-sm: 0 4px 14px -6px rgba(15,23,42,.14);
+    --glass: rgba(255,255,255,.7);
+  }
+  .theme-dark {
+    --bg: #0b1120;
+    --bg-soft: #0f172a;
+    --bg-card: #111a2e;
+    --text: #f1f5f9;
+    --text-soft: #b6c2d6;
+    --text-mut: #7c8aa3;
+    --border: #1e293b;
+    --navy: #0b1120;
+    --shadow: 0 10px 34px -12px rgba(0,0,0,.6);
+    --shadow-sm: 0 4px 16px -6px rgba(0,0,0,.5);
+    --glass: rgba(17,26,46,.6);
+  }
+  @keyframes floaty { 0%,100%{ transform: translateY(0);} 50%{ transform: translateY(-10px);} }
+  @keyframes fadeUp { from{ opacity:0; transform: translateY(14px);} to{ opacity:1; transform:none;} }
+  @keyframes fxType {
+    0%   { opacity:0; transform: translateX(-.45em); }
+    4%   { opacity:1; transform: translateX(0); }
+    20%  { opacity:1; transform: translateX(0); }
+    23%  { opacity:0; transform: translateX(.28em); }
+    100% { opacity:0; transform: translateX(.28em); }
+  }
+  @keyframes fxImplode {
+    0%   { opacity:0; transform: scale(1.85); filter: blur(13px); }
+    5%   { opacity:1; transform: scale(1);    filter: blur(0); }
+    20%  { opacity:1; transform: scale(1);    filter: blur(0); }
+    23%  { opacity:0; transform: scale(.05);  filter: blur(8px); }
+    100% { opacity:0; transform: scale(.05);  filter: blur(8px); }
+  }
+  @keyframes fxSlam {
+    0%   { opacity:0; transform: translateY(-.95em) scaleY(1.18); }
+    3%   { opacity:1; }
+    6%   { transform: translateY(.07em) scaleY(.86); }
+    9%   { transform: translateY(0) scaleY(1); }
+    20%  { opacity:1; transform: translateY(0) scaleY(1); }
+    23%  { opacity:0; transform: translateY(.45em); }
+    100% { opacity:0; transform: translateY(.45em); }
+  }
+  @keyframes fxBlur {
+    0%   { opacity:0; filter: blur(17px); transform: scale(1.06); }
+    7%   { opacity:1; filter: blur(0);    transform: scale(1); }
+    20%  { opacity:1; filter: blur(0); }
+    23%  { opacity:0; filter: blur(11px); }
+    100% { opacity:0; filter: blur(11px); }
+  }
+  @keyframes bulbFlicker {
+    0%,100% { opacity:1; }
+    2%  { opacity:.28; }  4%  { opacity:1; }
+    6%  { opacity:.55; }  7%  { opacity:1; }
+    9%  { opacity:.2; }  10% { opacity:1; }
+    58% { opacity:1; }   60% { opacity:.32; }  61% { opacity:1; }
+    63% { opacity:.6; }  64% { opacity:1; }
+  }

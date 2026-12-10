@@ -1,0 +1,19 @@
+# Downtown Events API Worker — deploy with:  cd workers/api && npx wrangler deploy
+name = "downtown-events-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# routes = [{ pattern = "api.downtownevents.com", custom_domain = true }]
+
+[vars]
+SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+SITE_URL = "https://downtownevents.com"
+ALLOWED_ORIGINS = "https://downtownevents.com,https://*.downtownevents.com,http://localhost:8080"
+N8N_WEBHOOK_BASE = ""             # e.g. https://your-n8n.example.com/webhook/downtown
+CURRENCY = "NGN"
+BRAND = "Downtown Events"
+PLATFORM_FEE_PERCENT = "5"
+GEMINI_MODEL = "gemini-flash-latest"   # any Gemini model id that supports generateContent
+
+# Secrets — set with `npx wrangler secret put <NAME>` (never commit them):
+#   SUPABASE_SERVICE_ROLE_KEY  FLW_SECRET_KEY  FLW_WEBHOOK_HASH  PAYSTACK_SECRET_KEY  GEMINI_API_KEY  N8N_WEBHOOK_SECRET

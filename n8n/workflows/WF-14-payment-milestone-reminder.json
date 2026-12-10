@@ -1,0 +1,249 @@
+{
+  "name": "WF-14 · Payment milestone reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "downtown/milestone.link_sent",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b6793763-dadf-5138-b291-6bc2ea623f9f",
+      "name": "Webhook: milestone.link_sent",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5ba54b97-2cb0-5f1f-9d33-7d3d5f9f1b4a"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "abc59ee9-2829-5813-916b-6b2592448943",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// WF-14 — Payment milestone reminder\n// Daily 09:30: milestones due in 3 days get a payment link; overdue ones are marked overdue and the planner told. Also delivers links sent manually.\n\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\nconst APP = ($env.APP_URL || 'https://downtownevents.com').replace(/\\/$/, '');\nconst sb = (path, method = 'GET', body) => this.helpers.httpRequest({ method, url: `${SB}/rest/v1/${path}`, json: true, body,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' } });\nconst one = async (path) => (await sb(path + (path.includes('?') ? '&' : '?') + 'limit=1'))[0] || null;\nconst enc = encodeURIComponent;\nconst naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');\nconst day = (d) => d ? new Date(d + (String(d).length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';\nconst isoDay = (offset = 0) => { const d = new Date(Date.now() + 3600e3); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }; // Lagos = UTC+1\nconst msisdn = (p) => { let s = String(p || '').replace(/\\D/g, ''); if (s.startsWith('0')) s = '234' + s.slice(1); return s.length >= 11 ? s : ''; };\nconst layout = (title, html) => `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1d1b18;line-height:1.5\"><div style=\"padding:20px 0 8px;font-weight:700;font-size:18px\">Downtown <span style=\"color:#b5552f\">Events</span></div><h2 style=\"font-size:20px;margin:8px 0 12px\">${title}</h2>${html}<p style=\"color:#8a847c;font-size:12px;margin-top:32px;border-top:1px solid #eee;padding-top:12px\">Sent with Downtown Events · <a href=\"${APP}\" style=\"color:#8a847c\">${APP.replace(/^https?:\\/\\//, '')}</a></p></div>`;\nconst btn = (href, label) => `<p style=\"margin:20px 0\"><a href=\"${href}\" style=\"background:#b5552f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600\">${label}</a></p>`;\nconst out = [];\nconst wa = (phone, message, meta = {}) => { const n = msisdn(phone); if (n) out.push({ json: { channel: 'whatsapp', chatId: `${n}@c.us`, to: n, message, ...meta } }); };\nconst mail = (to, subject, html, meta = {}) => { if (to) out.push({ json: { channel: 'email', to, subject, html: layout(subject, html), ...meta } }); };\nconst inbound = $input.first().json || {};\nconst body = inbound.body || {};\nconst p = body.payload || {};\nconst event = body.event || '';\nconst requireSecret = () => { const h = inbound.headers || {}; if ($env.N8N_WEBHOOK_SECRET && h['x-de-secret'] !== $env.N8N_WEBHOOK_SECRET) throw new Error('Rejected: missing or wrong X-DE-Secret'); };\nconst owner = async (wsId) => { const ws = await one(`workspaces?id=eq.${enc(wsId)}`); const pr = ws && ws.owner_id ? await one(`profiles?id=eq.${enc(ws.owner_id)}`) : null; return { ws, email: (pr && pr.email) || (ws && ws.email), phone: (pr && pr.phone) || (ws && ws.phone), name: (pr && pr.full_name) || (ws && ws.name) }; };\n\nconst send = async (ms, kind) => {\n  const inv = await one(`invoices?id=eq.${enc(ms.invoice_id)}`); const c = inv && inv.client_id ? await one(`clients?id=eq.${enc(inv.client_id)}`) : null; if (!c) return;\n  const ws = await one(`workspaces?id=eq.${enc(ms.workspace_id)}`);\n  const link = `${APP}/pay.html?kind=milestone&id=${enc(ms.id)}`;\n  const meta = { workspace_id: ms.workspace_id, event_id: ms.event_id, message_type: kind };\n  wa(c.phone, `Hello ${c.full_name.split(' ')[0]}, a friendly reminder from ${ws.name}: *${ms.label}* of ${naira(ms.amount)} is due on ${day(ms.due_date)}.\\nPay securely: ${link}`, meta);\n  mail(c.email, `${ms.label} due ${day(ms.due_date)}`, `<p>Hello ${c.full_name},</p><p><b>${ms.label}</b> for invoice ${inv.number} — <b>${naira(ms.amount)}</b> — is due on ${day(ms.due_date)}.</p>${btn(link, 'Pay now')}`, meta);\n};\nif (event === 'milestone.link_sent') { const ms = await one(`payment_schedule?id=eq.${enc(p.milestone_id)}`); if (ms) await send(ms, 'milestone_link'); return out; }\nfor (const ms of await sb(`payment_schedule?status=eq.pending&reminder_sent=eq.false&due_date=eq.${isoDay(3)}`)) { await send(ms, 'milestone_reminder'); await sb(`payment_schedule?id=eq.${enc(ms.id)}`, 'PATCH', { reminder_sent: true }); }\nfor (const ms of await sb(`payment_schedule?status=eq.pending&due_date=lt.${isoDay(0)}`)) {\n  await sb(`payment_schedule?id=eq.${enc(ms.id)}`, 'PATCH', { status: 'overdue' });\n  const o = await owner(ms.workspace_id);\n  wa(o.phone, `⏰ Overdue: ${ms.label} (${naira(ms.amount)}) was due ${day(ms.due_date)}. ${APP}/dashboard.html#finance`, { workspace_id: ms.workspace_id, event_id: ms.event_id, message_type: 'milestone_overdue' });\n}\n\nreturn out;\n"
+      },
+      "id": "179fd554-95e5-58be-9f21-ea6dee7f919b",
+      "name": "Build messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        160
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc0c1a39-f271-5cda-9e97-b2ab161e01b6",
+      "name": "Is WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.green-api.com/waInstance' + $env.GREENAPI_INSTANCE_ID + '/sendMessage/' + $env.GREENAPI_TOKEN }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chatId: $json.chatId, message: $json.message }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 20000
+            }
+          }
+        }
+      },
+      "id": "fd7c2b9b-db65-5847-99c9-dc71ea5f8790",
+      "name": "WhatsApp (GreenAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.MAIL_FROM || 'Downtown Events <hello@downtownevents.com>' }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "80440415-bb2e-5731-b1b6-f5988c5eb2ef",
+      "name": "Email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "Downtown Events SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst SB = $env.SUPABASE_URL.replace(/\\/$/, ''), KEY = $env.SUPABASE_SERVICE_ROLE_KEY;\n// Send nodes replace each item with the provider response; itemMatching() walks back to the message that produced it.\nconst rows = $input.all().map((i, k) => { const b = $('Build messages').itemMatching(k).json;\n  return { workspace_id: b.workspace_id || null, event_id: b.event_id || null, channel: b.channel, recipient: b.to || '', message_type: b.message_type || '',\n    status: i.json.error ? 'failed' : 'sent', error: i.json.error ? String(i.json.error.message || i.json.error).slice(0, 500) : null, sent_at: new Date().toISOString() }; });\nif (rows.length) await this.helpers.httpRequest({ method: 'POST', url: `${SB}/rest/v1/notifications_log`, json: true, body: rows,\n  headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' } });\nreturn [{ json: { logged: rows.length } }];\n"
+      },
+      "id": "7752ceec-428f-50c9-bbcb-947df80ec248",
+      "name": "Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: milestone.link_sent": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Build messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build messages": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp (GreenAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email (SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp (GreenAPI)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email (SMTP)": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "downtown-events"
+    }
+  ],
+  "pinData": {},
+  "staticData": null,
+  "description": "Daily 09:30: milestones due in 3 days get a payment link; overdue ones are marked overdue and the planner told. Also delivers links sent manually."
+}
