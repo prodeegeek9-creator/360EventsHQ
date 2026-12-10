@@ -228,6 +228,7 @@ begin
   return order_tickets(o.id, o.buyer_email);
 end $$;
 revoke execute on function issue_tickets(text, text) from public, anon, authenticated;
+grant execute on function issue_tickets(text, text) to service_role;   -- called by the Worker after payment verification
 
 create or replace function create_ticket_order(p_slug text, p_cart jsonb, p_buyer jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare e events; total numeric := 0; k text; q int; t ticket_types; oid text; clean jsonb := '{}';

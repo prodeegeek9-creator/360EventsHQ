@@ -28,8 +28,10 @@ export async function runAction(action, eventId, input = "") {
   const ctx = await contextFor(eventId);
   let text;
   if (CONFIG.WORKER_URL) {
-    const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, "") + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, input, context: ctx }) });
-    if (!r.ok) throw new Error("AI service unavailable — try again in a moment.");
+    const headers = { "Content-Type": "application/json" };
+    if (db.mode === "supabase") { const { data } = await db.sb.auth.getSession(); if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`; }
+    const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, "") + "/ai", { method: "POST", headers, body: JSON.stringify({ action, input, context: ctx }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "AI service unavailable — try again in a moment.");
     text = (await r.json()).text;
   } else {
     await new Promise((r) => setTimeout(r, 450));

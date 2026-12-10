@@ -21,7 +21,7 @@ export async function worker(path, body) {
   const headers = { "Content-Type": "application/json" };
   if (db.mode === "supabase") { const { data } = await db.sb.auth.getSession(); if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`; }
   const r = await fetch(CONFIG.WORKER_URL.replace(/\/$/, "") + path, { method: "POST", headers, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`Payment verification failed (${r.status})`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Request failed (${r.status})`);
   return r.json();
 }
 
