@@ -1,0 +1,613 @@
+{
+  "_note": "SAMPLE DATA for the marketplace and vendor profile demo. Names, ratings, reviews and prices are illustrative. scripts/build.py turns this file into the marketplace cards, the default vendor profile and assets/js/vendors.js.",
+  "vendors": [
+    {
+      "id": "elite-photography",
+      "name": "Elite Photography",
+      "initials": "EP",
+      "category": "photography",
+      "categoryLabel": "Photography",
+      "icon": "camera",
+      "city": "lagos",
+      "cityLabel": "Lagos",
+      "location": "Lagos",
+      "rating": 4.9,
+      "reviews": 128,
+      "image": "photo-1452587925148-ce544e77e70d",
+      "imageAlt": "Photographer holding a camera at an event",
+      "cover": "photo-1606216794074-735e91aa2c92",
+      "tags": "wedding portrait corporate photographer camera photos pictures",
+      "responseTime": "Within 2 hours",
+      "responseRate": "90%",
+      "memberSince": "Jan 2021",
+      "about": "We capture your precious moments and turn them into timeless memories. With over a decade of experience, we specialise in weddings, corporate events, birthdays and conferences across Nigeria and beyond.",
+      "highlights": [
+        "10+ years of experience",
+        "200+ events completed",
+        "Professional team",
+        "High-end equipment"
+      ],
+      "portfolio": [
+        "photo-1519741497674-611481863552",
+        "photo-1511285560929-80b456fea0bc",
+        "photo-1465495976277-4387d4b0b4c6",
+        "photo-1469371670807-013ccf25f16a",
+        "photo-1583939003579-730e3918a45a",
+        "photo-1522413452208-996ff3f3e740"
+      ],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Silver",
+          "price": 150000,
+          "features": [
+            "4 hours coverage",
+            "1 photographer",
+            "100+ edited photos",
+            "Online gallery"
+          ]
+        },
+        {
+          "name": "Gold",
+          "price": 300000,
+          "popular": true,
+          "features": [
+            "8 hours coverage",
+            "2 photographers",
+            "300+ edited photos",
+            "Pre-wedding shoot",
+            "Same-day highlights"
+          ]
+        },
+        {
+          "name": "Premium",
+          "price": 500000,
+          "features": [
+            "Full-day coverage",
+            "2 photographers + videographer",
+            "500+ edited photos",
+            "Printed album",
+            "Cinematic film"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Adaeze N.",
+          "event": "Wedding · Lagos",
+          "stars": 5,
+          "text": "They captured every moment of our wedding beautifully and delivered the gallery a week early."
+        },
+        {
+          "name": "Kunle A.",
+          "event": "Product launch · Victoria Island",
+          "stars": 5,
+          "text": "Professional, punctual and great with our executives. The headshots were ready the next day."
+        },
+        {
+          "name": "Fatima B.",
+          "event": "Birthday · Ikoyi",
+          "stars": 4,
+          "text": "Lovely photos and a friendly team. We would book them again for our next family event."
+        }
+      ]
+    },
+    {
+      "id": "royal-decorators",
+      "name": "Royal Decorators",
+      "initials": "RD",
+      "category": "decoration",
+      "categoryLabel": "Decoration",
+      "icon": "flower-2",
+      "city": "abuja",
+      "cityLabel": "Abuja",
+      "location": "Abuja",
+      "rating": 4.8,
+      "reviews": 96,
+      "image": "photo-1478146059778-26028b07395a",
+      "imageAlt": "Decorated event venue with string lights",
+      "cover": "photo-1478146059778-26028b07395a",
+      "tags": "decor decorator decoration stage backdrop wedding party styling",
+      "responseTime": "Within 3 hours",
+      "responseRate": "95%",
+      "memberSince": "Mar 2022",
+      "about": "Royal Decorators transforms halls, gardens and marquees across Abuja with bespoke décor — from elegant traditional weddings to colourful children’s parties.",
+      "highlights": [
+        "Full venue styling and setup",
+        "Custom backdrops and stages",
+        "In-house lighting and draping",
+        "Setup and teardown included"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Classic",
+          "price": 200000,
+          "features": [
+            "Entrance and stage décor",
+            "Centrepieces for up to 20 tables",
+            "Basic lighting"
+          ]
+        },
+        {
+          "name": "Signature",
+          "price": 450000,
+          "popular": true,
+          "features": [
+            "Full venue styling",
+            "Custom stage backdrop",
+            "Centrepieces for up to 40 tables",
+            "Uplighting and draping"
+          ]
+        },
+        {
+          "name": "Grand",
+          "price": 850000,
+          "features": [
+            "Everything in Signature",
+            "Floral ceiling installation",
+            "Photo wall and welcome signage",
+            "Dedicated on-site team"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Hauwa M.",
+          "event": "Traditional wedding · Abuja",
+          "stars": 5,
+          "text": "The stage and backdrop were stunning. Our guests could not stop taking pictures."
+        },
+        {
+          "name": "Emeka O.",
+          "event": "Anniversary dinner · Maitama",
+          "stars": 5,
+          "text": "They understood our colour palette straight away and finished setup ahead of schedule."
+        }
+      ]
+    },
+    {
+      "id": "deejay-flexy",
+      "name": "DeeJay Flexy",
+      "initials": "DF",
+      "category": "dj",
+      "categoryLabel": "DJ & Sound",
+      "icon": "headphones",
+      "city": "lagos",
+      "cityLabel": "Lagos",
+      "location": "Lagos",
+      "rating": 4.9,
+      "reviews": 75,
+      "image": "photo-1492684223066-81342ee5ff30",
+      "imageAlt": "Crowd celebrating under colourful stage lights",
+      "cover": "photo-1492684223066-81342ee5ff30",
+      "tags": "dj music sound party mc afrobeats amapiano entertainment",
+      "responseTime": "Within 1 hour",
+      "responseRate": "92%",
+      "memberSince": "Aug 2022",
+      "about": "DeeJay Flexy keeps dance floors full at weddings, corporate parties and concerts across Lagos, with a crowd-reading mix of Afrobeats, amapiano, highlife and the classics.",
+      "highlights": [
+        "Afrobeats, amapiano, highlife and hip-hop",
+        "Professional sound system included",
+        "MC services available",
+        "Backup power and equipment"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Party",
+          "price": 100000,
+          "features": [
+            "4-hour DJ set",
+            "Standard sound system",
+            "Wireless microphone"
+          ]
+        },
+        {
+          "name": "Celebration",
+          "price": 220000,
+          "popular": true,
+          "features": [
+            "6-hour DJ set",
+            "Premium sound system",
+            "Dance-floor lighting",
+            "MC support"
+          ]
+        },
+        {
+          "name": "Concert",
+          "price": 400000,
+          "features": [
+            "Full-night DJ set",
+            "Concert-grade sound system",
+            "Stage lighting rig",
+            "Sound engineer on site"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Tolu A.",
+          "event": "Wedding reception · Lekki",
+          "stars": 5,
+          "text": "Our guests danced all night. He read the room perfectly, from the first dance to the last song."
+        },
+        {
+          "name": "Chinedu E.",
+          "event": "End-of-year party · Ikeja",
+          "stars": 5,
+          "text": "Great energy, great sound, and he took our song requests seriously."
+        }
+      ]
+    },
+    {
+      "id": "tasty-bites-catering",
+      "name": "Tasty Bites Catering",
+      "initials": "TB",
+      "category": "catering",
+      "categoryLabel": "Catering",
+      "icon": "utensils",
+      "city": "lagos",
+      "cityLabel": "Lagos",
+      "location": "Lagos",
+      "rating": 4.7,
+      "reviews": 63,
+      "image": "photo-1555244162-803834f70033",
+      "imageAlt": "Buffet table with catered dishes",
+      "cover": "photo-1555244162-803834f70033",
+      "tags": "catering caterer food buffet small chops jollof chef",
+      "responseTime": "Within 4 hours",
+      "responseRate": "88%",
+      "memberSince": "Feb 2023",
+      "about": "Tasty Bites Catering serves Nigerian favourites and continental dishes for weddings, office events and private parties across Lagos — from small chops to full buffets with service staff.",
+      "highlights": [
+        "Nigerian and continental menus",
+        "Tasting sessions for weddings",
+        "Uniformed service staff",
+        "Setup and clean-up included"
+      ],
+      "portfolio": [],
+      "unit": "/plate",
+      "packages": [
+        {
+          "name": "Small Chops",
+          "price": 2500,
+          "features": [
+            "Assorted small chops",
+            "Drinks service",
+            "Disposable serveware"
+          ]
+        },
+        {
+          "name": "Buffet",
+          "price": 6500,
+          "popular": true,
+          "features": [
+            "Two mains and two sides",
+            "Salad and dessert",
+            "Buffet setup and staff"
+          ]
+        },
+        {
+          "name": "Premium",
+          "price": 12000,
+          "features": [
+            "Three-course plated meal",
+            "Live cooking station",
+            "Waiters and full table service"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Ngozi I.",
+          "event": "Wedding · Surulere",
+          "stars": 5,
+          "text": "The jollof was the talk of the wedding and the staff kept everything running smoothly."
+        },
+        {
+          "name": "Bola S.",
+          "event": "Office party · Yaba",
+          "stars": 4,
+          "text": "Generous portions and on-time delivery. We will use them again."
+        }
+      ]
+    },
+    {
+      "id": "bloom-and-petal",
+      "name": "Bloom & Petal",
+      "initials": "BP",
+      "category": "decoration",
+      "categoryLabel": "Floral & Decor",
+      "icon": "flower-2",
+      "city": "ibadan",
+      "cityLabel": "Ibadan",
+      "location": "Ibadan",
+      "rating": 4.8,
+      "reviews": 54,
+      "image": "photo-1519225421980-715cb0215aed",
+      "imageAlt": "Floral decorations at a wedding venue",
+      "cover": "photo-1519225421980-715cb0215aed",
+      "tags": "flowers florist floral bouquet decor decoration wedding",
+      "responseTime": "Within 2 hours",
+      "responseRate": "94%",
+      "memberSince": "Jun 2022",
+      "about": "Bloom & Petal designs fresh floral arrangements for weddings and celebrations in Ibadan and beyond — bridal bouquets, aisle flowers, centrepieces and statement installations.",
+      "highlights": [
+        "Fresh, locally sourced flowers",
+        "Bridal bouquets and buttonholes",
+        "Aisle and ceremony arrangements",
+        "Delivery across Oyo State"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Petite",
+          "price": 180000,
+          "features": [
+            "Bridal bouquet",
+            "Four bridesmaid posies",
+            "Buttonholes for the groom’s party"
+          ]
+        },
+        {
+          "name": "Garden",
+          "price": 380000,
+          "popular": true,
+          "features": [
+            "Everything in Petite",
+            "Aisle arrangements",
+            "Centrepieces for up to 15 tables"
+          ]
+        },
+        {
+          "name": "Statement",
+          "price": 700000,
+          "features": [
+            "Everything in Garden",
+            "Floral arch installation",
+            "Stage and entrance florals"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Yetunde F.",
+          "event": "Wedding · Ibadan",
+          "stars": 5,
+          "text": "My bouquet was exactly what I pictured, and the arch looked incredible in our photos."
+        },
+        {
+          "name": "Segun O.",
+          "event": "Engagement party · Bodija",
+          "stars": 5,
+          "text": "Beautiful arrangements and a lovely team to work with."
+        }
+      ]
+    },
+    {
+      "id": "glow-makeup-studio",
+      "name": "Glow Makeup Studio",
+      "initials": "GM",
+      "category": "makeup",
+      "categoryLabel": "Makeup Artist",
+      "icon": "sparkles",
+      "city": "abuja",
+      "cityLabel": "Abuja",
+      "location": "Abuja",
+      "rating": 5.0,
+      "reviews": 112,
+      "image": "photo-1487412947147-5cebf100ffc2",
+      "imageAlt": "Makeup artist preparing a client",
+      "cover": "photo-1487412947147-5cebf100ffc2",
+      "tags": "makeup bridal gele beauty glam artist",
+      "responseTime": "Within 1 hour",
+      "responseRate": "98%",
+      "memberSince": "Nov 2021",
+      "about": "Glow Makeup Studio creates long-lasting, camera-ready looks for brides, bridal parties and special occasions, in studio or on location in Abuja.",
+      "highlights": [
+        "Bridal and occasion makeup",
+        "Gele tying available",
+        "On-location service",
+        "Skin-friendly, long-wear products"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Glam",
+          "price": 75000,
+          "features": [
+            "Full glam makeup",
+            "Lashes included",
+            "Touch-up kit"
+          ]
+        },
+        {
+          "name": "Bridal",
+          "price": 180000,
+          "popular": true,
+          "features": [
+            "Bridal trial session",
+            "Wedding-day makeup",
+            "Lashes and gele tying",
+            "Touch-up for the reception"
+          ]
+        },
+        {
+          "name": "Bridal Party",
+          "price": 350000,
+          "features": [
+            "Everything in Bridal",
+            "Makeup for four bridesmaids",
+            "On-location service"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Amina K.",
+          "event": "Wedding · Abuja",
+          "stars": 5,
+          "text": "My makeup lasted from the church to the after-party. I felt beautiful all day."
+        },
+        {
+          "name": "Ifeoma C.",
+          "event": "Birthday shoot · Wuse",
+          "stars": 5,
+          "text": "Flawless work and so calming to be around. Highly recommended."
+        }
+      ]
+    },
+    {
+      "id": "the-grand-hall",
+      "name": "The Grand Hall",
+      "initials": "GH",
+      "category": "venue",
+      "categoryLabel": "Venue",
+      "icon": "landmark",
+      "city": "lagos",
+      "cityLabel": "Lagos",
+      "location": "Lekki, Lagos",
+      "rating": 4.6,
+      "reviews": 89,
+      "image": "photo-1519167758481-83f550bb49b3",
+      "imageAlt": "Banquet hall set up for a reception",
+      "cover": "photo-1519167758481-83f550bb49b3",
+      "tags": "venue hall event centre reception conference lekki",
+      "responseTime": "Within 6 hours",
+      "responseRate": "85%",
+      "memberSince": "Jan 2021",
+      "about": "The Grand Hall is a 600-guest event venue in Lekki with a pillar-free main hall, bridal suite and on-site parking — ideal for weddings, conferences and gala dinners.",
+      "highlights": [
+        "Seats up to 600 guests",
+        "Air-conditioned, pillar-free hall",
+        "Bridal suite and green room",
+        "On-site parking and backup power"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Half Day",
+          "price": 800000,
+          "features": [
+            "Up to 6 hours",
+            "Tables and chairs",
+            "Basic sound and lighting"
+          ]
+        },
+        {
+          "name": "Full Day",
+          "price": 1400000,
+          "popular": true,
+          "features": [
+            "Up to 12 hours",
+            "Tables, chairs and linen",
+            "Bridal suite access",
+            "Security and cleaning"
+          ]
+        },
+        {
+          "name": "Weekend",
+          "price": 2500000,
+          "features": [
+            "Friday setup to Sunday",
+            "Everything in Full Day",
+            "Dedicated venue coordinator"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Olumide J.",
+          "event": "Wedding reception · Lekki",
+          "stars": 5,
+          "text": "Spacious, cool and well managed. The coordinator made the day stress-free."
+        },
+        {
+          "name": "Grace E.",
+          "event": "Conference · Lekki",
+          "stars": 4,
+          "text": "Great hall and easy parking. Book the sound upgrade for large events."
+        }
+      ]
+    },
+    {
+      "id": "sweet-tier-cakes",
+      "name": "Sweet Tier Cakes",
+      "initials": "ST",
+      "category": "cake",
+      "categoryLabel": "Cake & Pastry",
+      "icon": "cake",
+      "city": "port-harcourt",
+      "cityLabel": "Port Harcourt",
+      "location": "Port Harcourt",
+      "rating": 4.9,
+      "reviews": 47,
+      "image": "photo-1535141192574-5d4897c12636",
+      "imageAlt": "Tiered celebration cake",
+      "cover": "photo-1535141192574-5d4897c12636",
+      "tags": "cake cakes pastry dessert bakery baker wedding birthday",
+      "responseTime": "Within 3 hours",
+      "responseRate": "96%",
+      "memberSince": "Sep 2022",
+      "about": "Sweet Tier Cakes bakes made-to-order celebration and wedding cakes in Port Harcourt, plus styled dessert tables for weddings, birthdays and corporate events.",
+      "highlights": [
+        "Made-to-order designs",
+        "Tasting box for wedding couples",
+        "Delivery and setup included",
+        "Eggless options available"
+      ],
+      "portfolio": [],
+      "unit": "",
+      "packages": [
+        {
+          "name": "Celebration",
+          "price": 45000,
+          "features": [
+            "Two-tier cake",
+            "Choice of two flavours",
+            "Custom topper"
+          ]
+        },
+        {
+          "name": "Wedding",
+          "price": 150000,
+          "popular": true,
+          "features": [
+            "Four-tier wedding cake",
+            "Tasting session",
+            "Delivery and setup"
+          ]
+        },
+        {
+          "name": "Dessert Table",
+          "price": 280000,
+          "features": [
+            "Three-tier cake",
+            "Cupcakes, cake pops and parfaits",
+            "Styled dessert table"
+          ]
+        }
+      ],
+      "reviewList": [
+        {
+          "name": "Blessing W.",
+          "event": "Wedding · Port Harcourt",
+          "stars": 5,
+          "text": "Our cake was as delicious as it was beautiful. Guests went back for seconds."
+        },
+        {
+          "name": "Daniel T.",
+          "event": "Birthday · GRA",
+          "stars": 5,
+          "text": "They delivered a perfect unicorn cake for my daughter, right on time."
+        }
+      ]
+    }
+  ]
+}

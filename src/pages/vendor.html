@@ -1,0 +1,136 @@
+<main id="main" class="vendor-page" data-vendor-profile="{{v:id}}">
+  <div class="vp-cover"><img data-v="cover" src="{{v:cover}}" alt="" width="1600" height="480" fetchpriority="high" decoding="async"></div>
+
+  <div class="container vp-wrap">
+    <p class="vp-top">
+      <a class="vp-back" href="marketplace.html">{{i:arrow-left:16}} Back to marketplace</a>
+      <span class="vp-sample">{{i:info:15}} Sample profile — details, reviews and prices are illustrative.</span>
+    </p>
+
+    <header class="vp-header">
+      <span class="vp-logo" aria-hidden="true" data-v="initials">{{v:initials}}</span>
+      <div class="vp-id">
+        <p class="vp-cat" data-v="category">{{v:category}}</p>
+        <h1 class="vp-name" data-v="name">{{v:name}}</h1>
+        <ul class="vp-meta">
+          <li><span class="badge-verified">{{i:badge-check:14}} Verified vendor</span></li>
+          <li class="rating">{{i:star:15:fill}} <span data-v="rating">{{v:rating}}</span> <span class="muted">(<span data-v="reviews">{{v:reviews}}</span>)</span></li>
+          <li>{{i:map-pin:15}} <span data-v="location">{{v:location}}</span></li>
+          <li>{{i:clock:15}} Responds <span class="lc" data-v="response-time">{{v:response-time}}</span></li>
+        </ul>
+      </div>
+      <div class="vp-actions">
+        <button class="btn btn-outline btn-sm" type="button" data-share>{{i:share-2:16}} Share</button>
+        <button class="btn btn-outline btn-sm" type="button" aria-pressed="false" data-fav="{{v:id}}" data-fav-label="{{v:name}}">{{i:heart:16}} Save</button>
+        <a class="btn btn-primary btn-sm" href="#contact">Book Vendor</a>
+      </div>
+    </header>
+
+    <nav class="vp-tabs" aria-label="Profile sections" data-scrollspy>
+      <a href="#about">About</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#packages">Packages</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#faqs">FAQs</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="vp-layout">
+      <div class="vp-main">
+        <section class="vp-section" id="about" aria-labelledby="about-title">
+          <h2 id="about-title">About</h2>
+          <p class="vp-about" data-v="about">{{v:about}}</p>
+          <ul class="vp-highlights" data-v="highlights">{{v:highlights}}</ul>
+        </section>
+
+        <section class="vp-section" id="portfolio" aria-labelledby="portfolio-title">
+          <h2 id="portfolio-title">Portfolio</h2>
+          <div class="vp-gallery" data-v="portfolio">{{v:portfolio}}</div>
+        </section>
+
+        <section class="vp-section" id="packages" aria-labelledby="packages-title">
+          <h2 id="packages-title">Packages</h2>
+          <div class="vp-packages" data-v="packages">{{v:packages}}</div>
+        </section>
+
+        <section class="vp-section" id="reviews" aria-labelledby="reviews-title">
+          <h2 id="reviews-title">Reviews</h2>
+          <p class="vp-rating-summary">{{i:star:20:fill}} <b data-v="rating">{{v:rating}}</b> <span class="muted">· <span data-v="reviews">{{v:reviews}}</span></span></p>
+          <div class="vp-reviews" data-v="review-list">{{v:review-list}}</div>
+        </section>
+
+        <section class="vp-section" id="faqs" aria-labelledby="faqs-title">
+          <h2 id="faqs-title">FAQs</h2>
+          <div class="faq-list">
+            <details class="faq">
+              <summary>How do I book this vendor?{{i:chevron-down:18:c=faq-chev}}</summary>
+              <p>Choose a package and send a booking request below. The vendor confirms availability and the details with you before anything is paid.</p>
+            </details>
+            <details class="faq">
+              <summary>Is my payment protected?{{i:chevron-down:18:c=faq-chev}}</summary>
+              <p>Yes. Payments made through 360EventsHQ are held securely in escrow and released to the vendor once your event has been delivered.</p>
+            </details>
+            <details class="faq">
+              <summary>Can I customise a package?{{i:chevron-down:18:c=faq-chev}}</summary>
+              <p>Most vendors tailor packages to your guest count, venue and schedule. Tell them what you need in your request and they’ll send a quote.</p>
+            </details>
+            <details class="faq">
+              <summary>What is the cancellation policy?{{i:chevron-down:18:c=faq-chev}}</summary>
+              <p>Each vendor sets their own cancellation terms. You’ll see them in the quote before you confirm and pay.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="vp-section" id="contact" aria-labelledby="contact-title">
+          <h2 id="contact-title">Request a booking</h2>
+          <p class="muted vp-contact-lead">Tell <span data-v="name">{{v:name}}</span> about your event and they’ll reply with availability and a quote.</p>
+          <form class="form vp-form" data-form="demo" data-success="Thanks, {name}! This is a sample profile, so your request wasn’t sent — but this is how booking requests reach vendors on 360EventsHQ.">
+            <div class="form-row">
+              <div class="field">
+                <label for="msg-name">Your name <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="msg-name" name="name" type="text" autocomplete="name" required data-label="Your name">
+              </div>
+              <div class="field">
+                <label for="msg-email">Email <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="msg-email" name="email" type="email" autocomplete="email" required data-label="Email">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="msg-date">Event date</label>
+                <input class="input" id="msg-date" name="date" type="date" data-label="Event date">
+              </div>
+              <div class="field">
+                <label for="msg-package">Package</label>
+                <select class="select" id="msg-package" name="package" data-label="Package">{{v:package-options}}</select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="msg-message">Message <span class="req" aria-hidden="true">*</span></label>
+              <textarea class="textarea" id="msg-message" name="message" required data-label="Message" placeholder="Event type, venue, guest count and anything else the vendor should know"></textarea>
+            </div>
+            <div class="hp" aria-hidden="true"><label for="msg-website">Leave this field empty</label><input id="msg-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+            <p class="field-hint">Fields marked <span class="req">*</span> are required.</p>
+            <div><button class="btn btn-primary" type="submit">Send booking request {{i:send:16}}</button></div>
+          </form>
+          <div class="form-status" data-form-status hidden></div>
+        </section>
+      </div>
+
+      <aside class="vp-aside" aria-label="Booking summary">
+        <div class="vp-card">
+          <p class="muted">Starting from</p>
+          <p class="vp-from" data-v="from">{{v:from}}</p>
+          <a class="btn btn-primary btn-block" href="#contact">Book Vendor</a>
+          <a class="btn btn-outline btn-block" href="#contact">{{i:message-circle:16}} Message Vendor</a>
+          <dl class="vp-stats">
+            <div><dt>Response rate</dt><dd data-v="response-rate">{{v:response-rate}}</dd></div>
+            <div><dt>Response time</dt><dd data-v="response-time">{{v:response-time}}</dd></div>
+            <div><dt>Member since</dt><dd data-v="member-since">{{v:member-since}}</dd></div>
+          </dl>
+          <p class="vp-protect">{{i:shield-check:16}} Pay securely — your payment is held in escrow until the event is delivered.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>

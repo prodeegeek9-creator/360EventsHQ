@@ -1,0 +1,116 @@
+<main id="main">
+  <section class="market-hero" aria-labelledby="market-title">
+    <div class="container">
+      <h1 class="page-title" id="market-title">Find Trusted Event Vendors</h1>
+      <p class="page-lead">Search and compare the best vendors for your events.</p>
+      <form class="filters" role="search" aria-label="Find vendors" data-filters>
+        <div class="filters-search">
+          <label class="sr-only" for="f-q">Search vendors and services</label>
+          {{i:search:19:c=filters-search-icon}}
+          <input class="input" id="f-q" name="q" type="search" placeholder="Search vendors, services…" autocomplete="off" maxlength="80">
+        </div>
+        <div class="filters-row">
+          <div class="field">
+            <label for="f-city">Location</label>
+            <select class="select" id="f-city" name="city">
+              <option value="">All locations</option>
+              <option value="lagos">Lagos</option>
+              <option value="abuja">Abuja</option>
+              <option value="ibadan">Ibadan</option>
+              <option value="port-harcourt">Port Harcourt</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-category">Category</label>
+            <select class="select" id="f-category" name="category">
+              <option value="">All categories</option>
+              <option value="photography">Photography</option>
+              <option value="catering">Catering</option>
+              <option value="decoration">Decoration</option>
+              <option value="mc">MC</option>
+              <option value="dj">DJ &amp; Sound</option>
+              <option value="venue">Venue</option>
+              <option value="makeup">Makeup</option>
+              <option value="cake">Cake &amp; Pastry</option>
+              <option value="security">Security</option>
+              <option value="transport">Transport</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-price">Starting price</label>
+            <select class="select" id="f-price" name="price">
+              <option value="">Any price</option>
+              <option value="low">Under ₦100,000</option>
+              <option value="mid">₦100,000 – ₦300,000</option>
+              <option value="high">Over ₦300,000</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-rating">Rating</label>
+            <select class="select" id="f-rating" name="rating">
+              <option value="">Any rating</option>
+              <option value="4.5">4.5 and up</option>
+              <option value="4.8">4.8 and up</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-sort">Sort by</label>
+            <select class="select" id="f-sort" name="sort">
+              <option value="rating">Top rated</option>
+              <option value="reviews">Most reviewed</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters-foot">
+          <label class="check"><input type="checkbox" name="saved" value="1"> {{i:heart:15}} Saved only</label>
+          <button class="btn-text" type="button" data-filter-reset>Clear filters</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="container market-section" aria-labelledby="cats-title">
+    <h2 class="block-title" id="cats-title">Popular categories</h2>
+    <ul class="cat-grid">
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="photography">{{i:camera:24}}<span>Photography</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="catering">{{i:utensils:24}}<span>Catering</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="decoration">{{i:flower-2:24}}<span>Decoration</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="mc">{{i:mic:24}}<span>MC</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="dj">{{i:headphones:24}}<span>DJ</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="venue">{{i:landmark:24}}<span>Venue</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="makeup">{{i:sparkles:24}}<span>Makeup</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="cake">{{i:cake:24}}<span>Cake</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="security">{{i:shield:24}}<span>Security</span></button></li>
+      <li><button class="cat-tile" type="button" aria-pressed="false" data-cat="transport">{{i:car:24}}<span>Transport</span></button></li>
+    </ul>
+  </section>
+
+  <section class="container market-section" aria-labelledby="results-title">
+    <div class="results-head">
+      <h2 class="block-title" id="results-title">Vendors</h2>
+      <p class="results-count" role="status" data-result-count>8 vendors</p>
+    </div>
+    <p class="sample-note is-left">{{i:info:15}} Sample listings for illustration — names, ratings and reviews are examples.</p>
+    <div class="grid cols-4 vcard-grid" data-vendor-grid>
+      {{vendor-cards}}
+    </div>
+    <div class="empty-state" data-empty hidden>
+      <h3>No vendors match your filters</h3>
+      <p>Try another category or location — or clear your filters to see everyone.</p>
+      <button class="btn btn-outline btn-sm" type="button" data-filter-reset>Clear filters</button>
+    </div>
+  </section>
+
+  <section class="container cta-band" id="join-vendors" aria-labelledby="join-title">
+    <div class="cta-band-inner">
+      <h2 id="join-title">Are you a vendor?</h2>
+      <p>List your business on 360EventsHQ and get discovered by people planning weddings, parties and corporate events.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="get-started.html?role=vendor">Join as Vendor {{i:arrow-right}}</a>
+        <a class="btn btn-ghost-dark" href="pricing.html">See vendor pricing</a>
+      </div>
+    </div>
+  </section>
+</main>

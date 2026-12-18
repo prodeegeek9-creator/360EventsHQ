@@ -289,7 +289,7 @@
       var on = favs.indexOf(b.getAttribute('data-fav')) > -1;
       b.setAttribute('aria-pressed', String(on));
       var label = b.getAttribute('data-fav-label');
-      if (label) b.setAttribute('aria-label', on ? 'Remove ' + label + ' from saved vendors' : 'Save ' + label);
+      if (label) b.setAttribute('aria-label', 'Save ' + label);
       var text = $('[data-fav-text]', b);
       if (text) text.textContent = on ? 'Saved' : 'Save';
     });
@@ -378,9 +378,13 @@
         var group = f.closest('fieldset');
         var ok = f.validity.valid;
         if (group) {
-          var err = $('.field-error', group) || group.appendChild(Object.assign(document.createElement('p'), { className: 'field-error' }));
+          var err = $('.field-error', group) ||
+            group.appendChild(Object.assign(document.createElement('p'), { className: 'field-error', id: 'err-' + f.name }));
           err.textContent = ok ? '' : 'Please choose an option.';
           err.hidden = ok;
+          $$('input[type="radio"]', group).forEach(function (r) {
+            if (ok) r.removeAttribute('aria-describedby'); else r.setAttribute('aria-describedby', err.id);
+          });
           if (!ok && !firstBad) firstBad = f;
         }
         return;
@@ -424,10 +428,33 @@
           if ($$('option', f).some(function (o) { return o.value === value; })) f.value = value;
         } else if (f.type === 'hidden') f.value = value.slice(0, 60);
       });
+      // Echo the plan / interest that brought the visitor here (?plan=professional&billing=annual)
+      var note = $('[data-plan-summary]');
+      var params = new URLSearchParams(location.search);
+      var plans = { starter: 'Starter', professional: 'Professional', enterprise: 'Enterprise' };
+      var plan = plans[params.get('plan')];
+      var parts = [];
+      if (plan) parts.push('You picked the <strong>' + plan + '</strong> plan' + (params.get('billing') === 'annual' ? ', billed yearly.' : params.get('billing') === 'monthly' ? ', billed monthly.' : '.'));
+      if (params.get('interest') === 'mobile') parts.push('We’ll also let you know when the mobile app launches.');
+      if (note && parts.length) { note.innerHTML = parts.join(' '); note.hidden = false; }
     }
+    // Once a field has been flagged, re-check it as the visitor types (not on blur: clearing a
+    // message on blur shifts the layout mid-click, so the click on the next control can miss).
     $$('input, select, textarea', form).forEach(function (f) {
-      f.addEventListener(f.tagName === 'SELECT' || f.type === 'radio' ? 'change' : 'blur', function () {
-        if (f.getAttribute('aria-invalid') === 'true' && f.type !== 'radio') fieldError(f, f.checkValidity() ? '' : messageFor(f));
+      if (f.type === 'radio') {
+        f.addEventListener('change', function () {
+          var group = f.closest('fieldset');
+          var err = group && $('.field-error', group);
+          if (err && !err.hidden) {
+            err.textContent = '';
+            err.hidden = true;
+            $$('input[type="radio"]', group).forEach(function (r) { r.removeAttribute('aria-describedby'); });
+          }
+        });
+        return;
+      }
+      f.addEventListener(f.tagName === 'SELECT' || f.type === 'checkbox' ? 'change' : 'input', function () {
+        if (f.getAttribute('aria-invalid') === 'true') fieldError(f, f.checkValidity() ? '' : messageFor(f));
       });
     });
     form.addEventListener('submit', function (e) {
@@ -625,7 +652,7 @@
   function renderVendor(id, v) {
     var set = function (key, val) { $$('[data-v="' + key + '"]', profile).forEach(function (el) { el.textContent = val; }); };
     profile.setAttribute('data-vendor-profile', id);
-    document.title = v.name + ' — Vendor profile | 360EventsHQ';
+    document.title = v.name + ' — Sample vendor profile | 360EventsHQ';
     var cover = $('[data-v="cover"]', profile);
     if (cover) cover.src = 'https://images.unsplash.com/' + v.cover + '?auto=format&fit=crop&w=1600&q=70';
     set('name', v.name);
@@ -674,7 +701,7 @@
     if (rv) {
       rv.innerHTML = v.reviewList.map(function (r) {
         return '<article class="vp-review"><div class="vp-review-head"><span class="avatar is-navy" aria-hidden="true">' + esc(r.name.charAt(0)) + '</span><div><h3>' + esc(r.name) +
-          '</h3><p class="muted">' + esc(r.event) + '</p></div><span class="rating" aria-label="' + r.stars + ' out of 5 stars">' +
+          '</h3><p class="muted">' + esc(r.event) + '</p></div><span class="rating" role="img" aria-label="' + r.stars + ' out of 5 stars">' +
           svg(ICONS.star, 14, ' fill="currentColor"') + r.stars + '.0</span></div><p>' + esc(r.text) + '</p></article>';
       }).join('');
     }
@@ -740,12 +767,13 @@
         var name = w.getAttribute('data-widget');
         var key = 'widget-' + (++added);
         var block = document.createElement('div');
-        block.className = 'bld-added';
+        block.className = 'bd-added';
         block.setAttribute('data-canvas-section', key);
+        block.setAttribute('data-label', name + ' widget');
         block.innerHTML = $('.icon', w).outerHTML + '<span>' + esc(name) + ' widget</span>' +
-          '<button type="button" class="bld-remove" aria-label="Remove ' + esc(name) + ' widget">' + svg(ICONS.x, 16) + '</button>';
+          '<button type="button" class="bd-remove" aria-label="Remove ' + esc(name) + ' widget">' + svg(ICONS.x, 16) + '</button>';
         drop.parentNode.insertBefore(block, drop);
-        $('.bld-remove', block).addEventListener('click', function () { block.remove(); toast(name + ' widget removed'); });
+        $('.bd-remove', block).addEventListener('click', function () { block.remove(); toast(name + ' widget removed'); });
         block.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         toast(name + ' widget added to the page');
       });

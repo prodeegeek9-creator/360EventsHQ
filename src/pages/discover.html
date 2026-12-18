@@ -1,0 +1,110 @@
+<main id="main">
+  <section class="discover-hero" aria-labelledby="discover-title">
+    <div class="container container-xs text-center">
+      <h1 class="page-title is-lg" id="discover-title">Everything you need for your event in one place</h1>
+      <p class="page-lead">Search vendors or event planners to get started.</p>
+      <form class="discover-search" action="marketplace.html" method="get" role="search" aria-label="Search vendors">
+        <label class="sr-only" for="d-q">Search vendors or event planners</label>
+        {{i:search:19:c=filters-search-icon}}
+        <input class="input" id="d-q" name="q" type="search" placeholder="Search vendors or event planners…" autocomplete="off" maxlength="80">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <p class="discover-popular">Popular:
+        <a href="marketplace.html?category=photography">Photographers</a>
+        <a href="marketplace.html?category=catering">Caterers</a>
+        <a href="marketplace.html?category=decoration">Decorators</a>
+        <a href="marketplace.html?category=venue">Venues</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="container page-section" aria-labelledby="featured-title">
+    <div class="results-head">
+      <h2 class="block-title" id="featured-title">Featured vendors</h2>
+      <a class="link-arrow" href="marketplace.html">View all vendors {{i:arrow-right:16}}</a>
+    </div>
+    <p class="sample-note is-left">{{i:info:15}} Sample listings for illustration — names, ratings and reviews are examples.</p>
+    <div class="grid cols-4 vcard-grid" data-vendor-grid>
+      {{vendor-cards:elite-photography,royal-decorators,tasty-bites-catering,glow-makeup-studio}}
+    </div>
+  </section>
+
+  <section class="container page-section" aria-labelledby="planners-title">
+    <div class="results-head">
+      <h2 class="block-title" id="planners-title">Top event planners</h2>
+      <a class="link-arrow" href="planners.html">Are you a planner? {{i:arrow-right:16}}</a>
+    </div>
+    <div class="grid cols-3 planner-grid">
+      <article class="planner-card">
+        <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&amp;fit=crop&amp;w=640&amp;q=70" alt="Elegant reception tables set for a wedding" width="640" height="400" loading="lazy" decoding="async">
+        <div class="planner-body">
+          <div class="vcard-title-row">
+            <h3>Elegant Moments</h3>
+            <span class="rating">{{i:star:14:fill}} 4.9 <span class="sr-only">out of 5</span></span>
+          </div>
+          <p class="vcard-meta">{{i:calendar-check:14}} 120+ events <span aria-hidden="true">·</span> {{i:map-pin:14}} Lagos</p>
+          <a class="btn btn-outline btn-sm btn-block" href="get-started.html?role=host">Request a quote</a>
+        </div>
+      </article>
+      <article class="planner-card">
+        <img src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&amp;fit=crop&amp;w=640&amp;q=70" alt="Guests celebrating at an evening party" width="640" height="400" loading="lazy" decoding="async">
+        <div class="planner-body">
+          <div class="vcard-title-row">
+            <h3>Prestige Events</h3>
+            <span class="rating">{{i:star:14:fill}} 4.8 <span class="sr-only">out of 5</span></span>
+          </div>
+          <p class="vcard-meta">{{i:calendar-check:14}} 95+ events <span aria-hidden="true">·</span> {{i:map-pin:14}} Abuja</p>
+          <a class="btn btn-outline btn-sm btn-block" href="get-started.html?role=host">Request a quote</a>
+        </div>
+      </article>
+      <article class="planner-card">
+        <img src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&amp;fit=crop&amp;w=640&amp;q=70" alt="Balloons and decorations at a birthday celebration" width="640" height="400" loading="lazy" decoding="async">
+        <div class="planner-body">
+          <div class="vcard-title-row">
+            <h3>Royal Celebrations</h3>
+            <span class="rating">{{i:star:14:fill}} 4.9 <span class="sr-only">out of 5</span></span>
+          </div>
+          <p class="vcard-meta">{{i:calendar-check:14}} 150+ events <span aria-hidden="true">·</span> {{i:map-pin:14}} Port Harcourt</p>
+          <a class="btn btn-outline btn-sm btn-block" href="get-started.html?role=host">Request a quote</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="container page-section" aria-labelledby="categories-title">
+    <h2 class="block-title section-gap" id="categories-title">Popular categories</h2>
+    <ul class="grid cols-5 occasion-grid">
+      <li><a class="occasion" href="marketplace.html?q=wedding"><img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="" width="480" height="600" loading="lazy" decoding="async"><span>Weddings</span></a></li>
+      <li><a class="occasion" href="marketplace.html?q=corporate"><img src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="" width="480" height="600" loading="lazy" decoding="async"><span>Corporate</span></a></li>
+      <li><a class="occasion" href="marketplace.html?q=birthday"><img src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="" width="480" height="600" loading="lazy" decoding="async"><span>Birthdays</span></a></li>
+      <li><a class="occasion" href="marketplace.html?q=conference"><img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="" width="480" height="600" loading="lazy" decoding="async"><span>Conferences</span></a></li>
+      <li><a class="occasion" href="marketplace.html?q=party"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&amp;fit=crop&amp;w=480&amp;q=70" alt="" width="480" height="600" loading="lazy" decoding="async"><span>Parties</span></a></li>
+    </ul>
+  </section>
+
+  <section class="section-soft discover-how" id="how-it-works" aria-labelledby="how-title">
+    <div class="container page-section">
+      <header class="section-head">
+        <p class="eyebrow">How it works</p>
+        <h2 class="section-title" id="how-title">Book with confidence in three steps</h2>
+      </header>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h3>Search</h3>
+          <p>Find vendors or planners that suit your needs and budget.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h3>Compare</h3>
+          <p>Read reviews, compare prices and packages side by side.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <h3>Book</h3>
+          <p>Connect and book with confidence through secure escrow payments.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+</main>

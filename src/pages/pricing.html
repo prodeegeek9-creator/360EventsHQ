@@ -1,0 +1,32 @@
+<main id="main">
+  <section class="container page-block text-center" aria-labelledby="pricing-title" data-pricing>
+    <p class="eyebrow">Pricing</p>
+    <h1 class="page-title is-lg" id="pricing-title">Simple, transparent pricing</h1>
+    <p class="page-lead mx-auto pricing-lead">Choose the plan that fits your role. Every plan starts with a 14-day free trial — cancel anytime.</p>
+    <div class="billing-wrap">
+      <div class="billing-toggle" role="group" aria-label="Billing period" data-billing>
+        <button type="button" aria-pressed="true" data-period="monthly">Monthly</button>
+        <button type="button" aria-pressed="false" data-period="annual">Annual <span class="save">· save 20%</span></button>
+      </div>
+    </div>
+    <h2 class="sr-only">Plans</h2>
+    {{> pricing-cards}}
+    <ul class="included">
+      <li>{{i:calendar-check:20}} 14-day free trial</li>
+      <li>{{i:credit-card:20}} No credit card required</li>
+      <li>{{i:shield-check:20}} Secure escrow payments</li>
+      <li>{{i:circle-x:20}} Cancel anytime</li>
+    </ul>
+  </section>
+
+  <section class="container cta-band" aria-labelledby="pricing-cta-title">
+    <div class="cta-band-inner">
+      <h2 id="pricing-cta-title">Not sure which plan fits?</h2>
+      <p>Tell us about your events and we’ll recommend the right setup for your team.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="get-started.html">Start Free Trial {{i:arrow-right}}</a>
+        <a class="btn btn-ghost-dark" href="mailto:sales@360eventshq.com?subject=Which%20plan%20is%20right%20for%20us%3F">Talk to Sales</a>
+      </div>
+    </div>
+  </section>
+</main>

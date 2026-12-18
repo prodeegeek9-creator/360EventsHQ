@@ -1,0 +1,121 @@
+<div class="bd" data-builder>
+  <header class="bd-top">
+    <a class="bd-back" href="dashboard.html">{{i:arrow-left:16}}<span>Dashboard</span></a>
+    <span class="bd-sep" aria-hidden="true"></span>
+    <div class="bd-doc">
+      <h1 class="bd-doc-title">David &amp; Sarah <span class="sr-only">— website builder demo</span></h1>
+      <p class="bd-doc-url">david-and-sarah.360eventshq.com</p>
+    </div>
+    <div class="bd-devices" role="group" aria-label="Preview size">
+      <button type="button" data-device="desktop" aria-pressed="true">{{i:monitor:16}}<span class="sr-only">Desktop</span></button>
+      <button type="button" data-device="mobile" aria-pressed="false">{{i:smartphone:16}}<span class="sr-only">Mobile</span></button>
+    </div>
+    <a class="btn btn-outline btn-sm bd-preview" href="event.html">{{i:eye:16}}<span>Preview</span></a>
+    <button class="btn btn-primary btn-sm" type="button" data-demo="Publishing your website">Publish</button>
+  </header>
+
+  <div class="bd-body">
+    <aside class="bd-panel bd-left" aria-label="Sections and widgets">
+      <h2 class="bd-label">Sections</h2>
+      <ul class="bd-sections">
+        <li><button type="button" data-section="hero" aria-pressed="true">{{i:panels-top-left:16}}<span>Hero</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+        <li><button type="button" data-section="story" aria-pressed="false">{{i:book-heart:16}}<span>Couple story</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+        <li><button type="button" data-section="schedule" aria-pressed="false">{{i:calendar-clock:16}}<span>Schedule</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+        <li><button type="button" data-section="gallery" aria-pressed="false">{{i:images:16}}<span>Gallery</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+        <li><button type="button" data-section="rsvp" aria-pressed="false">{{i:mail-check:16}}<span>RSVP</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+        <li><button type="button" data-section="footer" aria-pressed="false">{{i:panel-bottom:16}}<span>Footer</span>{{i:grip-vertical:14:c=bd-grip}}</button></li>
+      </ul>
+      <h2 class="bd-label">Widgets</h2>
+      <p class="bd-hint">Click a widget to add it to the page.</p>
+      <ul class="bd-widgets">
+        <li><button type="button" data-widget="Gallery">{{i:images:18}}<span>Gallery</span></button></li>
+        <li><button type="button" data-widget="Countdown">{{i:timer:18}}<span>Countdown</span></button></li>
+        <li><button type="button" data-widget="RSVP">{{i:mail-check:18}}<span>RSVP</span></button></li>
+        <li><button type="button" data-widget="Schedule">{{i:calendar-clock:18}}<span>Schedule</span></button></li>
+        <li><button type="button" data-widget="Map">{{i:map:18}}<span>Map</span></button></li>
+        <li><button type="button" data-widget="Registry">{{i:gift:18}}<span>Registry</span></button></li>
+        <li><button type="button" data-widget="Hotels">{{i:hotel:18}}<span>Hotels</span></button></li>
+        <li><button type="button" data-widget="FAQ">{{i:circle-help:18}}<span>FAQ</span></button></li>
+      </ul>
+    </aside>
+
+    <main class="bd-stage" id="main">
+      <h2 class="sr-only">Page preview</h2>
+      <div class="bd-canvas" data-canvas>
+        <div class="bd-c-hero" data-canvas-section="hero" data-label="Hero">
+          <p class="bd-c-kicker">We’re getting married</p>
+          <p class="bd-c-names">David <span>&amp;</span> Sarah</p>
+          <p class="bd-c-date">22 May 2027 · Eko Hotel, Lagos</p>
+          <div class="bd-c-count" data-countdown="2027-05-22T15:00:00+01:00">
+            <div><b data-unit="days">155</b><span>Days</span></div>
+            <div><b data-unit="hours">08</b><span>Hours</span></div>
+            <div><b data-unit="minutes">24</b><span>Min</span></div>
+            <div><b data-unit="seconds">10</b><span>Sec</span></div>
+          </div>
+        </div>
+        <div class="bd-c-block" data-canvas-section="story" data-label="Couple story">
+          <p class="bd-c-title">Our story</p>
+          <p class="bd-c-text">It started with a chance meeting at a friend’s wedding in Lagos five years ago. One dance turned into endless conversations — and now we can’t wait to celebrate the next chapter with you.</p>
+        </div>
+        <div class="bd-c-block is-soft" data-canvas-section="schedule" data-label="Schedule">
+          <p class="bd-c-title">The big day</p>
+          <ul class="bd-c-schedule">
+            <li><b>2:00 PM</b> Guest arrival</li>
+            <li><b>3:00 PM</b> Wedding ceremony</li>
+            <li><b>5:00 PM</b> Cocktail hour</li>
+            <li><b>7:00 PM</b> Reception &amp; dinner</li>
+          </ul>
+        </div>
+        <div class="bd-c-block" data-canvas-section="gallery" data-label="Gallery">
+          <p class="bd-c-title">Our gallery</p>
+          <div class="bd-c-gallery"><span>{{i:image:20}}</span><span>{{i:image:20}}</span><span>{{i:image:20}}</span><span>{{i:image:20}}</span></div>
+        </div>
+        <div class="bd-c-block is-soft" data-canvas-section="rsvp" data-label="RSVP">
+          <p class="bd-c-title">Will you be there?</p>
+          <div class="bd-c-form"><span>Your full name</span><span>Number of guests</span><span class="bd-c-btn">Send RSVP</span></div>
+        </div>
+        <div class="bd-c-foot" data-canvas-section="footer" data-label="Footer">
+          <p class="bd-c-foot-names">David &amp; Sarah</p>
+          <p>22 May 2027 · Made with 360EventsHQ</p>
+        </div>
+        <p class="bd-drop" data-dropzone>{{i:plus:16}} Click a widget to add it here</p>
+      </div>
+    </main>
+
+    <aside class="bd-panel bd-right" aria-labelledby="prop-title">
+      <h2 class="bd-prop-title" id="prop-title" data-prop-title>Hero section</h2>
+      <p class="bd-hint">Changes apply to the preview straight away.</p>
+      <h3 class="bd-label">{{i:palette:14}} Accent colour</h3>
+      <div class="bd-swatches" role="group" aria-label="Accent colour">
+        <button class="bd-swatch is-orange" type="button" data-accent="#FF6B00" aria-pressed="true"><span class="sr-only">Orange</span></button>
+        <button class="bd-swatch is-navy" type="button" data-accent="#0F172A" aria-pressed="false"><span class="sr-only">Navy</span></button>
+        <button class="bd-swatch is-blue" type="button" data-accent="#3B82F6" aria-pressed="false"><span class="sr-only">Blue</span></button>
+        <button class="bd-swatch is-gold" type="button" data-accent="#C9A227" aria-pressed="false"><span class="sr-only">Gold</span></button>
+        <button class="bd-swatch is-rose" type="button" data-accent="#E8B4B8" aria-pressed="false"><span class="sr-only">Rose</span></button>
+      </div>
+      <h3 class="bd-label">{{i:type:14}} Typography</h3>
+      <div class="field bd-field">
+        <label for="font-heading">Heading font</label>
+        <select class="select" id="font-heading" data-font-target="heading">
+          <option value="'Poppins', sans-serif">Poppins</option>
+          <option value="'Playfair Display', Georgia, serif">Playfair Display</option>
+          <option value="'Inter', sans-serif">Inter</option>
+        </select>
+      </div>
+      <div class="field bd-field">
+        <label for="font-body">Body font</label>
+        <select class="select" id="font-body" data-font-target="body">
+          <option value="'Inter', sans-serif">Inter</option>
+          <option value="'Poppins', sans-serif">Poppins</option>
+          <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+        </select>
+      </div>
+      <h3 class="bd-label">{{i:sparkles:14}} Animations</h3>
+      <ul class="bd-switches">
+        <li><span id="sw-fade">Fade in</span><button class="bd-switch" type="button" role="switch" aria-checked="true" aria-labelledby="sw-fade" data-label="Fade in"></button></li>
+        <li><span id="sw-slide">Slide up</span><button class="bd-switch" type="button" role="switch" aria-checked="false" aria-labelledby="sw-slide" data-label="Slide up"></button></li>
+        <li><span id="sw-parallax">Parallax</span><button class="bd-switch" type="button" role="switch" aria-checked="false" aria-labelledby="sw-parallax" data-label="Parallax"></button></li>
+      </ul>
+    </aside>
+  </div>
+</div>

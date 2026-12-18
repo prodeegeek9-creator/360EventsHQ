@@ -1,0 +1,133 @@
+<div class="dash-shell">
+  <aside class="dash-side">
+    <div class="dash-side-top">
+      {{brand-sm}}
+      <div class="dash-profile">
+        <span class="dash-avatar" aria-hidden="true">EM</span>
+        <div class="dash-profile-text">
+          <p class="dash-profile-name">Elegant Moments</p>
+          <a href="event.html">View website {{i:external-link:12}}</a>
+        </div>
+      </div>
+    </div>
+    <nav class="dash-nav" aria-label="Dashboard">
+      <ul>
+        <li><a href="dashboard.html" aria-current="page">{{i:layout-dashboard}}<span>Dashboard</span></a></li>
+        <li><button type="button" data-demo="Event management">{{i:calendar-days}}<span>Events</span></button></li>
+        <li><button type="button" data-demo="Guest management">{{i:users}}<span>Guests</span></button></li>
+        <li><a href="marketplace.html">{{i:store}}<span>Vendors</span></a></li>
+        <li><a href="builder.html">{{i:layout-template}}<span>Website Builder</span></a></li>
+        <li><button type="button" data-demo="RSVP tracking">{{i:mail-check}}<span>RSVPs</span></button></li>
+        <li><button type="button" data-demo="Payments and invoicing">{{i:credit-card}}<span>Payments</span></button></li>
+        <li><button type="button" data-demo="Analytics">{{i:chart-column}}<span>Analytics</span></button></li>
+        <li><button type="button" data-demo="Messaging">{{i:message-square}}<span>Messages</span></button></li>
+        <li><button type="button" data-demo="Account settings">{{i:settings}}<span>Settings</span></button></li>
+      </ul>
+    </nav>
+    <div class="dash-plan">
+      <p class="dash-plan-name">Pro Plan</p>
+      <p class="dash-plan-trial">14 days left in trial</p>
+      <a class="btn btn-primary btn-sm" href="pricing.html">Upgrade plan</a>
+    </div>
+  </aside>
+
+  <main class="dash-main" id="main">
+    <header class="dash-head">
+      <div>
+        <h1 class="dash-title">Welcome back, Amara</h1>
+        <p class="muted">Here’s what’s happening across your events today.</p>
+      </div>
+      <div class="dash-head-actions">
+        <button class="dash-icon-btn" type="button" data-demo="Notifications" aria-label="Notifications, 3 new">{{i:bell:18}}<span class="dash-dot" aria-hidden="true"></span></button>
+        <a class="btn btn-primary" href="builder.html">{{i:plus:16}} New event</a>
+      </div>
+    </header>
+
+    <section aria-labelledby="kpi-title">
+      <h2 class="sr-only" id="kpi-title">Overview</h2>
+      <ul class="dash-kpis">
+        <li class="dash-kpi">
+          <div class="dash-kpi-top"><span class="icon-box">{{i:calendar-days:19}}</span><span class="dash-trend is-up">+3 this month</span></div>
+          <p class="dash-kpi-value">12</p>
+          <p class="dash-kpi-label">Total events</p>
+        </li>
+        <li class="dash-kpi">
+          <div class="dash-kpi-top"><span class="icon-box is-blue">{{i:users:19}}</span><span class="dash-trend is-up">+18% <span class="sr-only">on last month</span></span></div>
+          <p class="dash-kpi-value">2,560</p>
+          <p class="dash-kpi-label">Total guests</p>
+        </li>
+        <li class="dash-kpi">
+          <div class="dash-kpi-top"><span class="icon-box">{{i:banknote:19}}</span><span class="dash-trend is-up">+12% <span class="sr-only">on last month</span></span></div>
+          <p class="dash-kpi-value">₦24.8M</p>
+          <p class="dash-kpi-label">Revenue</p>
+        </li>
+        <li class="dash-kpi">
+          <div class="dash-kpi-top"><span class="icon-box is-blue">{{i:clock:19}}</span><span class="dash-trend is-due">4 invoices</span></div>
+          <p class="dash-kpi-value">₦4.2M</p>
+          <p class="dash-kpi-label">Pending payments</p>
+        </li>
+      </ul>
+    </section>
+
+    <div class="dash-grid">
+      <section class="dash-card" aria-labelledby="upcoming-title">
+        <div class="dash-card-head">
+          <h2 id="upcoming-title">Upcoming events</h2>
+          <button class="dash-link" type="button" data-demo="Event management">View all</button>
+        </div>
+        <ul class="dash-events">
+          <li class="dash-event">
+            <img src="assets/img/thumb-wedding.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+            <div class="dash-event-main">
+              <h3><a class="stretched" href="event.html">Wedding of David &amp; Sarah</a></h3>
+              <p><time datetime="2027-05-22">22 May 2027</time> · Lagos</p>
+            </div>
+            <p class="dash-event-guests"><b>350</b> guests</p>
+            <span class="dash-link" aria-hidden="true">View</span>
+          </li>
+          <li class="dash-event">
+            <img src="assets/img/thumb-gala.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+            <div class="dash-event-main">
+              <h3>Corporate Gala Dinner</h3>
+              <p><time datetime="2027-06-12">12 Jun 2027</time> · Abuja</p>
+            </div>
+            <p class="dash-event-guests"><b>820</b> guests</p>
+            <button class="dash-link" type="button" data-demo="Event details">View <span class="sr-only">Corporate Gala Dinner</span></button>
+          </li>
+          <li class="dash-event">
+            <img src="assets/img/thumb-birthday.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+            <div class="dash-event-main">
+              <h3>Tunde’s 40th Birthday</h3>
+              <p><time datetime="2027-06-19">19 Jun 2027</time> · Port Harcourt</p>
+            </div>
+            <p class="dash-event-guests"><b>120</b> guests</p>
+            <button class="dash-link" type="button" data-demo="Event details">View <span class="sr-only">Tunde’s 40th Birthday</span></button>
+          </li>
+        </ul>
+      </section>
+
+      <section class="dash-card" aria-labelledby="site-title">
+        <h2 id="site-title">Website preview</h2>
+        <a class="dash-site" href="event.html">
+          <img src="assets/img/builder-wedding-mobile.jpg" alt="" width="600" height="400" loading="lazy" decoding="async">
+          <span class="dash-site-text"><span class="dash-site-names">David &amp; Sarah</span><span>22 May 2027 · Lagos</span></span>
+          <span class="sr-only">Open the website</span>
+        </a>
+        <div class="dash-site-foot">
+          <span class="dash-site-url">david-and-sarah.360eventshq.com</span>
+          <a class="dash-link" href="builder.html">Edit website</a>
+        </div>
+      </section>
+    </div>
+
+    <section class="dash-card" aria-labelledby="actions-title">
+      <h2 id="actions-title">Quick actions</h2>
+      <ul class="dash-actions">
+        <li><a class="dash-action" href="builder.html"><span class="icon-box">{{i:calendar-plus:20}}</span>Create new event</a></li>
+        <li><a class="dash-action" href="builder.html"><span class="icon-box is-blue">{{i:file-plus:20}}</span>Add new page</a></li>
+        <li><button class="dash-action" type="button" data-demo="Sending invitations"><span class="icon-box">{{i:send:20}}</span>Send invitations</button></li>
+        <li><button class="dash-action" type="button" data-demo="RSVP tracking"><span class="icon-box is-blue">{{i:list-checks:20}}</span>View RSVPs</button></li>
+      </ul>
+    </section>
+  </main>
+</div>

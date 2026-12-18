@@ -1,0 +1,93 @@
+<main id="main">
+  <section class="page-block gs-section">
+    <div class="container container-md gs-layout">
+      <div class="gs-main">
+        <p class="eyebrow">{{i:sparkles:16}} Get started</p>
+        <h1 class="page-title is-lg">Start your 14-day free trial</h1>
+        <p class="page-lead">Tell us a little about you and your events. We’ll set up your account and help you get your first event live — no credit card required.</p>
+        <p class="gs-plan-note" data-plan-summary hidden></p>
+
+        <form class="form gs-form" data-form="signup" data-prefill data-endpoint="{{form-endpoint}}" data-subject="New 360EventsHQ free trial request">
+          <div class="form-row">
+            <div class="field">
+              <label for="gs-name">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="gs-name" name="full_name" type="text" autocomplete="name" required data-label="Full name">
+            </div>
+            <div class="field">
+              <label for="gs-email">Email <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="gs-email" name="email" type="email" autocomplete="email" required data-label="Email">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="gs-phone">Phone or WhatsApp</label>
+              <input class="input" id="gs-phone" name="phone" type="tel" autocomplete="tel" placeholder="+234 801 234 5678" data-label="Phone">
+            </div>
+            <div class="field">
+              <label for="gs-role">I am… <span class="req" aria-hidden="true">*</span></label>
+              <select class="select" id="gs-role" name="role" required data-label="I am">
+                <option value="">Choose one</option>
+                <option value="planner">An event planner or agency</option>
+                <option value="vendor">A vendor (photographer, caterer, decorator…)</option>
+                <option value="host">Planning my own event</option>
+                <option value="venue">A venue</option>
+                <option value="other">Something else</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="gs-business">Business name</label>
+              <input class="input" id="gs-business" name="business" type="text" autocomplete="organization" data-label="Business name">
+            </div>
+            <div class="field">
+              <label for="gs-city">City</label>
+              <input class="input" id="gs-city" name="city" type="text" autocomplete="address-level2" list="gs-cities" data-label="City">
+              <datalist id="gs-cities">
+                <option value="Lagos"></option>
+                <option value="Abuja"></option>
+                <option value="Port Harcourt"></option>
+                <option value="Ibadan"></option>
+                <option value="Accra"></option>
+                <option value="Nairobi"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gs-message">Tell us about your events</label>
+            <textarea class="textarea" id="gs-message" name="message" data-label="About their events" placeholder="What kind of events do you run, and roughly how many a year?"></textarea>
+          </div>
+          <input type="hidden" name="plan" data-label="Plan">
+          <input type="hidden" name="billing" data-label="Billing">
+          <input type="hidden" name="interest" data-label="Interested in">
+          <div class="hp" aria-hidden="true"><label for="gs-website">Leave this field empty</label><input id="gs-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <label class="check gs-check"><input type="checkbox" name="updates" value="yes" data-label="Send product news"> Email me product news and event-planning tips (optional)</label>
+          <p class="field-hint">Fields marked <span class="req">*</span> are required. We only use your details to set up your account and contact you about it.</p>
+          <div><button class="btn btn-primary btn-lg" type="submit">Request my free trial {{i:arrow-right:16}}</button></div>
+        </form>
+        <div class="form-status gs-status" data-form-status hidden></div>
+      </div>
+
+      <aside class="gs-aside" aria-labelledby="gs-next-title">
+        <div class="gs-card">
+          <h2 id="gs-next-title">What happens next</h2>
+          <ol class="gs-steps">
+            <li><span aria-hidden="true">1</span><div><h3>We set up your account</h3><p>Usually within one business day.</p></div></li>
+            <li><span aria-hidden="true">2</span><div><h3>A short onboarding call</h3><p>We walk you through the dashboard, builder and marketplace.</p></div></li>
+            <li><span aria-hidden="true">3</span><div><h3>Launch your first event</h3><p>Publish your event website, invite guests and start selling tickets.</p></div></li>
+          </ol>
+          <ul class="check-list">
+            <li>{{i:check:16}} 14-day free trial on every plan</li>
+            <li>{{i:check:16}} No credit card required</li>
+            <li>{{i:check:16}} Cancel anytime</li>
+          </ul>
+        </div>
+        <div class="gs-card gs-help">
+          <h2>Prefer to talk first?</h2>
+          <p>Email <a href="mailto:hello@360eventshq.com">hello@360eventshq.com</a> — or <a href="mailto:sales@360eventshq.com">sales@360eventshq.com</a> for Enterprise and agency pricing.</p>
+          <p><a class="link-arrow" href="dashboard.html">Explore the live demo first {{i:arrow-right:14}}</a></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>

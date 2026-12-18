@@ -19,6 +19,7 @@ is not in src/icons yet, download lucide-static and run with
 LUCIDE_ICONS=/path/to/lucide-static/icons; missing icons are copied in.
 """
 import html
+import json
 import os
 import re
 import shutil
@@ -36,6 +37,12 @@ BASE = 'https://360eventshq.com'
 # Where "Log in" should go once the product app is live. While it is None the
 # navigation shows a "Live demo" link to the sample dashboard instead.
 APP_LOGIN_URL = None
+
+# URL that receives the sign-up form (get-started.html) as a POST of form
+# fields, e.g. a Formspree/Basin/Getform endpoint or your own API. While it is
+# empty, submitting opens the visitor's email app with the details filled in,
+# addressed to CONTACT_EMAIL in assets/js/site.js.
+FORM_ENDPOINT = ''
 
 # ---------------------------------------------------------------- icons
 _icon_cache = {}
@@ -105,6 +112,9 @@ SOLUTIONS = [
 ]
 
 
+TOP_LEVEL = {'pricing.html', 'marketplace.html'}
+
+
 class Ctx:
     """The page being built: `page` is its own name, `section` the nav item it belongs to."""
 
@@ -126,7 +136,8 @@ def brand(extra_cls=''):
 
 
 def dropdown(key, label, items, ctx):
-    active = any(ctx.cur(h) for h, _, _ in items)
+    # pages with their own top-level link (Pricing, Marketplace) don't also light up a dropdown
+    active = any(ctx.cur(h) for h, _, _ in items if h not in TOP_LEVEL)
     links = ''.join(
         f'<li><a href="{h}"{ctx.cur(h)}>{icon(ic, "17")}<span>{t}</span></a></li>' for h, t, ic in items)
     return (f'<li class="nav-dd" data-dropdown>'
@@ -230,6 +241,120 @@ def demo_banner(text, cta_href='get-started.html', cta='Create your free account
             f'<span>{text}</span> <a href="{cta_href}">{cta} {icon("arrow-right", "14")}</a></div>')
 
 
+# ---------------------------------------------------------------- sample vendors
+# src/data/vendors.json feeds the marketplace cards ({{vendor-cards}}), the
+# default vendor profile ({{v:...}} in vendor.html) and assets/js/vendors.js,
+# which re-renders the profile for vendor.html?id=<vendor id>.
+DATA = ROOT / 'src' / 'data' / 'vendors.json'
+UNSPLASH = 'https://images.unsplash.com/'
+
+
+def esc(t):
+    return html.escape(str(t), quote=True)
+
+
+def load_vendors():
+    return json.loads(DATA.read_text())['vendors']
+
+
+def naira(n):
+    return '₦' + f'{n:,}'
+
+
+def unsplash(photo, w, q=70):
+    return f'{UNSPLASH}{photo}?auto=format&amp;fit=crop&amp;w={w}&amp;q={q}'
+
+
+def vendor_card(v):
+    unit = f'<small>{esc(v["unit"])}</small>' if v['unit'] else ''
+    first = v['packages'][0]['price']
+    return '\n'.join([
+        f'<article class="vcard" data-vendor="{v["id"]}" data-name="{esc(v["name"])}" data-category="{v["category"]}" '
+        f'data-category-label="{esc(v["categoryLabel"])}" data-city="{v["city"]}" data-city-label="{esc(v["cityLabel"])}" '
+        f'data-price="{first}" data-rating="{v["rating"]}" data-reviews="{v["reviews"]}" data-tags="{esc(v["tags"])}">',
+        '  <div class="vcard-media">',
+        f'    <img src="{unsplash(v["image"], 640)}" alt="{esc(v["imageAlt"])}" width="640" height="420" loading="lazy" decoding="async">',
+        '    <span class="chip vcard-cat">{{i:badge-check:13}} Verified</span>',
+        '  </div>',
+        f'  <button class="fav-btn" type="button" aria-pressed="false" data-fav="{v["id"]}" data-fav-label="{esc(v["name"])}" '
+        f'aria-label="Save {esc(v["name"])}">{{{{i:heart:17}}}}</button>',
+        '  <div class="vcard-body">',
+        '    <div class="vcard-title-row">',
+        f'      <h3><a class="stretched" href="vendor.html?id={v["id"]}">{esc(v["name"])}</a></h3>',
+        f'      <span class="rating">{{{{i:star:14:fill}}}} {v["rating"]:.1f} <span class="sr-only">out of 5</span></span>',
+        '    </div>',
+        f'    <p class="vcard-meta vcard-sub">{{{{i:{v["icon"]}:14}}}} {esc(v["categoryLabel"])}</p>',
+        f'    <p class="vcard-meta">{{{{i:map-pin:14}}}} {esc(v["location"])} <span aria-hidden="true">·</span> {v["reviews"]} reviews</p>',
+        f'    <div class="vcard-foot"><span class="vcard-price"><small>From</small> {naira(first)}{unit}</span>'
+        '<span class="vcard-cta" aria-hidden="true">View profile</span></div>',
+        '  </div>',
+        '</article>',
+    ])
+
+
+def vendor_fields(v):
+    """Static HTML for the profile placeholders; mirrors renderVendor() in site.js."""
+    unit = v['unit']
+    name = esc(v['name'])
+    photos = ''.join(
+        f'<a class="vp-photo" href="{unsplash(p, 1400, 75)}" data-lightbox="portfolio" '
+        f'data-caption="{name} — portfolio photo {i + 1}"><img src="{unsplash(p, 500)}" '
+        f'alt="{name} — portfolio photo {i + 1}" loading="lazy" width="500" height="{360 if i % 3 == 1 else 460}"></a>'
+        for i, p in enumerate(v['portfolio']))
+    packages = ''
+    for p in v['packages']:
+        pop = p.get('popular')
+        packages += (
+            f'<article class="vp-package{" is-popular" if pop else ""}">'
+            + ('<span class="price-badge">MOST POPULAR</span>' if pop else '')
+            + f'<h3>{esc(p["name"])}</h3><p class="vp-package-price">{naira(p["price"])}'
+            + (f'<span>{esc(unit)}</span>' if unit else '') + '</p><ul class="vp-package-list">'
+            + ''.join(f'<li>{{{{i:check:16}}}}{esc(f)}</li>' for f in p['features'])
+            + f'</ul><a class="btn {"btn-primary" if pop else "btn-outline"} btn-block" href="#contact" '
+            + f'data-package="{esc(p["name"])}">Select package</a></article>')
+    options = '<option value="">Not sure yet</option>' + ''.join(
+        f'<option>{esc(p["name"])} — {naira(p["price"])}{esc(unit)}</option>' for p in v['packages'])
+    reviews = ''.join(
+        f'<article class="vp-review"><div class="vp-review-head"><span class="avatar is-navy" aria-hidden="true">{esc(r["name"][0])}</span>'
+        f'<div><h3>{esc(r["name"])}</h3><p class="muted">{esc(r["event"])}</p></div>'
+        f'<span class="rating" role="img" aria-label="{r["stars"]} out of 5 stars">{{{{i:star:14:fill}}}}{r["stars"]}.0</span></div>'
+        f'<p>{esc(r["text"])}</p></article>'
+        for r in v['reviewList'])
+    return {
+        'id': v['id'], 'name': name, 'initials': esc(v['initials']), 'category': esc(v['categoryLabel']),
+        'rating': f'{v["rating"]:.1f}', 'reviews': f'{v["reviews"]} reviews', 'location': esc(v['location']),
+        'response-time': esc(v['responseTime']), 'response-rate': esc(v['responseRate']),
+        'member-since': esc(v['memberSince']), 'from': naira(v['packages'][0]['price']) + esc(unit),
+        'about': esc(v['about']), 'cover': unsplash(v['cover'], 1600),
+        'highlights': ''.join(f'<li>{{{{i:check:18}}}}{esc(h)}</li>' for h in v['highlights']),
+        'portfolio': photos, 'packages': packages, 'package-options': options, 'review-list': reviews,
+    }
+
+
+def vendors_js():
+    keep = ['name', 'initials', 'rating', 'reviews', 'location', 'responseTime', 'responseRate', 'memberSince',
+            'about', 'highlights', 'portfolio', 'packages', 'unit', 'cover', 'reviewList']
+    data = {v['id']: dict({k: v[k] for k in keep}, category=v['categoryLabel']) for v in load_vendors()}
+    return ('/* Generated by scripts/build.py from src/data/vendors.json (sample data). Do not edit by hand. */\n'
+            'window.VENDORS = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
+
+def expand_data(text, cfg):
+    def cards(m):
+        # {{vendor-cards}} = every vendor; {{vendor-cards:id,id}} = those vendors, in that order
+        vendors = load_vendors()
+        if m.group(1):
+            by_id = {v['id']: v for v in vendors}
+            vendors = [by_id[i.strip()] for i in m.group(1).split(',')]
+        indent = text[text.rfind('\n', 0, m.start()) + 1:m.start()]
+        return '\n'.join(vendor_card(v) for v in vendors).replace('\n', '\n' + indent)
+    text = re.sub(r'\{\{vendor-cards(?::([a-z0-9,-]+))?\}\}', cards, text)
+    if cfg.get('vendor'):
+        fields = vendor_fields(next(v for v in load_vendors() if v['id'] == cfg['vendor']))
+        text = re.sub(r'\{\{v:([a-z-]+)\}\}', lambda m: fields[m.group(1)], text)
+    return text
+
+
 # ---------------------------------------------------------------- pages
 # kind: marketing (site header + footer) | app (demo banner, own chrome) | event (demo banner)
 # robots='noindex' keeps sample/demo pages out of search results and the sitemap.
@@ -253,7 +378,8 @@ PAGES = {
     'vendor': dict(
         title='Elite Photography — Sample vendor profile | 360EventsHQ',
         desc='See how vendors present their portfolio, packages, reviews and FAQs on 360EventsHQ, and how clients request a booking.',
-        kind='marketing', section='marketplace', robots='noindex', scripts=['assets/js/vendors.js']),
+        kind='marketing', section='marketplace', robots='noindex', scripts=['assets/js/vendors.js'],
+        vendor='elite-photography'),
     'discover': dict(
         title='Discover vendors & event planners — 360EventsHQ',
         desc='Everything you need for your event in one place. Search vendors and event planners, compare reviews and book with confidence.',
@@ -329,12 +455,29 @@ def head(name, cfg):
 </head>'''
 
 
+PARTIALS = ROOT / 'src' / 'partials'
+INCLUDE_RE = re.compile(r'\{\{>\s*([a-z0-9-]+)\s*\}\}')
+
+
+def expand_includes(text):
+    """{{> name}} inserts src/partials/name.html (indented to match the placeholder)."""
+    def sub(m):
+        line_start = text.rfind('\n', 0, m.start()) + 1
+        indent = text[line_start:m.start()]
+        part = (PARTIALS / f'{m.group(1)}.html').read_text().rstrip('\n')
+        return part.replace('\n', '\n' + indent) if indent.strip() == '' else part
+    return INCLUDE_RE.sub(sub, text)
+
+
 LOCAL_URL = re.compile(r'(\s(?:href|src|action)=")(?![a-z][a-z0-9+.-]*:|#|/)')
 
 
 def render(name):
     cfg = PAGES[name]
-    body = (SRC / f'{name}.html').read_text()
+    body = expand_data(expand_includes((SRC / f'{name}.html').read_text()), cfg)
+    # {{brand}} / {{brand-sm}}: the logo link (white wordmark, for dark backgrounds)
+    body = body.replace('{{brand}}', brand()).replace('{{brand-sm}}', brand(' brand-sm'))
+    body = body.replace('{{form-endpoint}}', html.escape(FORM_ENDPOINT, quote=True))
     ctx = Ctx(name, cfg.get('section', name))
     parts = [head(name, cfg)]
     bc = cfg.get('body_class')
@@ -375,6 +518,7 @@ def main(argv):
     outputs = {f'{n}.html': render(n) for n in names}
     if not [a for a in argv if not a.startswith('--')]:
         outputs['sitemap.xml'] = sitemap()
+        outputs['assets/js/vendors.js'] = vendors_js()
     stale = []
     for fname, text in outputs.items():
         target = OUT / fname
@@ -383,7 +527,7 @@ def main(argv):
                 stale.append(fname)
         else:
             target.write_text(text)
-            print(f'built {fname:18} {len(text.encode()):>8,} bytes')
+            print(f'built {fname:22} {len(text.encode()):>8,} bytes')
     if check:
         if stale:
             print('Out of date (run python3 scripts/build.py):', ', '.join(stale))
