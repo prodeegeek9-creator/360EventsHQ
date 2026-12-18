@@ -9,6 +9,8 @@ The generated HTML is what gets deployed: there is no runtime build step.
     python3 scripts/build.py              # build every page
     python3 scripts/build.py index pricing
     python3 scripts/build.py --check      # exit 1 if any built page is stale
+    python3 scripts/build.py --dist       # build, then copy only the public
+                                          # files into dist/ (to deploy that)
 
 Icon placeholders: {{i:name}}, {{i:name:size}}, {{i:name:size:opt,opt}}
   name   a Lucide icon (https://lucide.dev/icons), read from src/icons/<name>.svg
@@ -528,8 +530,36 @@ def robots():
             f'Sitemap: {BASE}/sitemap.xml\n')
 
 
+# What --dist copies next to the built pages: everything a visitor can request.
+# src/, scripts/, node_modules/ and the npm files stay out of the deployment.
+PUBLIC = ['assets', 'favicon.ico', 'site.webmanifest', 'robots.txt', 'sitemap.xml', '_headers']
+DIST = ROOT / 'dist'
+DIST_MARK = '.built-by-build-py'
+
+
+def make_dist():
+    if DIST.exists():
+        if not (DIST / DIST_MARK).exists():
+            raise SystemExit('dist/ exists but was not made by this script: move it away first')
+        shutil.rmtree(DIST)
+    DIST.mkdir()
+    for page in sorted(ROOT.glob('*.html')):
+        shutil.copy2(page, DIST / page.name)
+    for item in PUBLIC:
+        if (ROOT / item).is_dir():
+            shutil.copytree(ROOT / item, DIST / item)
+        else:
+            shutil.copy2(ROOT / item, DIST / item)
+    (DIST / DIST_MARK).write_text('Made by python3 scripts/build.py --dist, which replaces this folder.\n')
+    files = sum(1 for p in DIST.rglob('*') if p.is_file())
+    print(f'copied {files} public files to dist/')
+
+
 def main(argv):
     check = '--check' in argv
+    dist = '--dist' in argv
+    if dist and (check or [a for a in argv if not a.startswith('--')]):
+        raise SystemExit('--dist builds every page: use it on its own')
     names = [a for a in argv if not a.startswith('--')] or [n for n in PAGES if (SRC / f'{n}.html').exists()]
     outputs = {f'{n}.html': render(n) for n in names}
     if not [a for a in argv if not a.startswith('--')]:
@@ -550,6 +580,8 @@ def main(argv):
             print('Out of date (run python3 scripts/build.py):', ', '.join(stale))
             return 1
         print(f'{len(outputs)} files up to date')
+    if dist:
+        make_dist()
     return 0
 
 
