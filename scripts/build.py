@@ -249,7 +249,6 @@ def demo_banner(text, cta_href='get-started.html', cta='Create your free account
 # default vendor profile ({{v:...}} in vendor.html) and assets/js/vendors.js,
 # which re-renders the profile for vendor.html?id=<vendor id>.
 DATA = ROOT / 'src' / 'data' / 'vendors.json'
-UNSPLASH = 'https://images.unsplash.com/'
 
 
 def esc(t):
@@ -264,8 +263,76 @@ def naira(n):
     return '₦' + f'{n:,}'
 
 
-def unsplash(photo, w, q=70):
-    return f'{UNSPLASH}{photo}?auto=format&amp;fit=crop&amp;w={w}&amp;q={q}'
+# ---------------------------------------------------------------- sample photos
+# src/data/photos.json lists the sample photos, self-hosted in assets/img/photos
+# as <name>-800.jpg (plus -1400.jpg for lightboxes and -cover.jpg for vendor
+# covers), with the alt text used wherever each one appears. In pages:
+#   {{photo:name}}             src, width, height and alt of <name>-800.jpg
+#   {{photo:name:decorative}}  the same with alt="" (nearby text already says it)
+#   {{photo-full:name}}        URL of <name>-1400.jpg, for a lightbox link
+#   {{photo-alt:name}}         the alt text alone, e.g. for a lightbox caption
+PHOTOS = ROOT / 'src' / 'data' / 'photos.json'
+PHOTO_DIR = 'assets/img/photos'
+_photos = {}
+
+
+def photo_meta(name):
+    if not _photos:
+        _photos.update(json.loads(PHOTOS.read_text())['photos'])
+    if name not in _photos:
+        raise SystemExit(f'photo "{name}" is not listed in src/data/photos.json')
+    return _photos[name]
+
+
+def photo_src(name, size='800'):
+    photo_meta(name)
+    path = f'{PHOTO_DIR}/{name}-{size}.jpg'
+    if not (ROOT / path).exists():
+        raise SystemExit(f'missing {path}')
+    return path
+
+
+def jpeg_size(path):
+    """(width, height) of a JPEG, read from its frame header."""
+    data = (ROOT / path).read_bytes()
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker == 0xFF:  # fill byte
+            i += 1
+        elif marker == 0x01 or 0xD0 <= marker <= 0xD8:  # markers without a length
+            i += 2
+        elif 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # start of frame
+            return int.from_bytes(data[i + 7:i + 9], 'big'), int.from_bytes(data[i + 5:i + 7], 'big')
+        else:
+            i += 2 + int.from_bytes(data[i + 2:i + 4], 'big')
+    raise SystemExit(f'cannot read the size of {path}')
+
+
+def photo_alt(name):
+    return esc(photo_meta(name)['alt'])
+
+
+def photo_attrs(name, decorative=False):
+    src = photo_src(name)
+    w, h = jpeg_size(src)
+    return f'src="{src}" width="{w}" height="{h}" alt="{"" if decorative else photo_alt(name)}"'
+
+
+def portfolio_item(name):
+    src = photo_src(name)
+    w, h = jpeg_size(src)
+    return {'src': src, 'w': w, 'h': h, 'full': photo_src(name, '1400'), 'alt': photo_meta(name)['alt']}
+
+
+def expand_photos(text):
+    text = re.sub(r'\{\{photo:([a-z0-9-]+)(:decorative)?\}\}',
+                  lambda m: photo_attrs(m.group(1), decorative=bool(m.group(2))), text)
+    text = re.sub(r'\{\{photo-full:([a-z0-9-]+)\}\}', lambda m: photo_src(m.group(1), '1400'), text)
+    return re.sub(r'\{\{photo-alt:([a-z0-9-]+)\}\}', lambda m: photo_alt(m.group(1)), text)
 
 
 def vendor_card(v):
@@ -276,7 +343,7 @@ def vendor_card(v):
         f'data-category-label="{esc(v["categoryLabel"])}" data-city="{v["city"]}" data-city-label="{esc(v["cityLabel"])}" '
         f'data-price="{first}" data-rating="{v["rating"]}" data-reviews="{v["reviews"]}" data-tags="{esc(v["tags"])}">',
         '  <div class="vcard-media">',
-        f'    <img src="{unsplash(v["image"], 640)}" alt="{esc(v["imageAlt"])}" width="640" height="420" loading="lazy" decoding="async">',
+        f'    <img {photo_attrs(v["image"])} loading="lazy" decoding="async">',
         '    <span class="chip vcard-cat">{{i:badge-check:13}} Verified</span>',
         '  </div>',
         f'  <button class="fav-btn" type="button" aria-pressed="false" data-fav="{v["id"]}" data-fav-label="{esc(v["name"])}" '
@@ -300,10 +367,9 @@ def vendor_fields(v):
     unit = v['unit']
     name = esc(v['name'])
     photos = ''.join(
-        f'<a class="vp-photo" href="{unsplash(p, 1400, 75)}" data-lightbox="portfolio" '
-        f'data-caption="{name} — portfolio photo {i + 1}"><img src="{unsplash(p, 500)}" '
-        f'alt="{name} — portfolio photo {i + 1}" loading="lazy" width="500" height="{360 if i % 3 == 1 else 460}"></a>'
-        for i, p in enumerate(v['portfolio']))
+        f'<a class="vp-photo" href="{photo_src(p, "1400")}" data-lightbox="portfolio" data-caption="{photo_alt(p)}">'
+        f'<img {photo_attrs(p)} loading="lazy" decoding="async"></a>'
+        for p in v['portfolio'])
     packages = ''
     for p in v['packages']:
         pop = p.get('popular')
@@ -328,7 +394,7 @@ def vendor_fields(v):
         'rating': f'{v["rating"]:.1f}', 'reviews': f'{v["reviews"]} reviews', 'location': esc(v['location']),
         'response-time': esc(v['responseTime']), 'response-rate': esc(v['responseRate']),
         'member-since': esc(v['memberSince']), 'from': naira(v['packages'][0]['price']) + esc(unit),
-        'about': esc(v['about']), 'cover': unsplash(v['cover'], 1600),
+        'about': esc(v['about']), 'cover': photo_src(v['cover'], 'cover'),
         'highlights': ''.join(f'<li>{{{{i:check:18}}}}{esc(h)}</li>' for h in v['highlights']),
         'portfolio': photos, 'packages': packages, 'package-options': options, 'review-list': reviews,
     }
@@ -336,8 +402,10 @@ def vendor_fields(v):
 
 def vendors_js():
     keep = ['name', 'initials', 'rating', 'reviews', 'location', 'responseTime', 'responseRate', 'memberSince',
-            'about', 'highlights', 'portfolio', 'packages', 'unit', 'cover', 'reviewList']
-    data = {v['id']: dict({k: v[k] for k in keep}, category=v['categoryLabel']) for v in load_vendors()}
+            'about', 'highlights', 'packages', 'unit', 'reviewList']
+    data = {v['id']: dict({k: v[k] for k in keep}, category=v['categoryLabel'], cover=photo_src(v['cover'], 'cover'),
+                          portfolio=[portfolio_item(p) for p in v['portfolio']])
+            for v in load_vendors()}
     return ('/* Generated by scripts/build.py from src/data/vendors.json (sample data). Do not edit by hand. */\n'
             'window.VENDORS = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
@@ -484,7 +552,7 @@ LOCAL_URL = re.compile(r'(\s(?:href|src|action)=")(?![a-z][a-z0-9+.-]*:|#|/)')
 
 def render(name):
     cfg = PAGES[name]
-    body = expand_data(expand_includes((SRC / f'{name}.html').read_text()), cfg)
+    body = expand_photos(expand_data(expand_includes((SRC / f'{name}.html').read_text()), cfg))
     # Notes for editors stay in src/: drop HTML comments (and the line they leave empty)
     body = re.sub(r'[ \t]*<!--.*?-->[ \t]*\n?', '', body, flags=re.S)
     # {{brand}} / {{brand-sm}}: the logo link (white wordmark, for dark backgrounds)

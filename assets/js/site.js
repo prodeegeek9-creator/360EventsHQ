@@ -671,7 +671,7 @@
     profile.setAttribute('data-vendor-profile', id);
     document.title = v.name + ' — Sample vendor profile | 360EventsHQ';
     var cover = $('[data-v="cover"]', profile);
-    if (cover) cover.src = 'https://images.unsplash.com/' + v.cover + '?auto=format&fit=crop&w=1600&q=70';
+    if (cover) cover.src = v.cover;
     set('name', v.name);
     set('initials', v.initials);
     set('category', v.category);
@@ -689,10 +689,10 @@
     var pfSection = $('#portfolio');
     if (pf) {
       var photos = v.portfolio || [];
-      pf.innerHTML = photos.map(function (p, i) {
-        return '<a class="vp-photo" href="https://images.unsplash.com/' + p + '?auto=format&fit=crop&w=1400&q=75" data-lightbox="portfolio" data-caption="' +
-          esc(v.name + ' — portfolio photo ' + (i + 1)) + '"><img src="https://images.unsplash.com/' + p + '?auto=format&fit=crop&w=500&q=70" alt="' +
-          esc(v.name + ' — portfolio photo ' + (i + 1)) + '" loading="lazy" width="500" height="' + (i % 3 === 1 ? 360 : 460) + '"></a>';
+      // Same markup as the portfolio scripts/build.py writes into vendor.html
+      pf.innerHTML = photos.map(function (p) {
+        return '<a class="vp-photo" href="' + esc(p.full) + '" data-lightbox="portfolio" data-caption="' + esc(p.alt) + '">' +
+          '<img src="' + esc(p.src) + '" width="' + p.w + '" height="' + p.h + '" alt="' + esc(p.alt) + '" loading="lazy" decoding="async"></a>';
       }).join('');
       if (pfSection) pfSection.hidden = !photos.length;
       var pfLink = $('a[href="#portfolio"]', profile);

@@ -50,11 +50,28 @@ python3 scripts/build.py --check      # exit 1 if a built file is out of date
 python3 scripts/build.py --dist       # build, then copy only the public files to dist/
 ```
 
-The placeholders you can use in `src/pages` (icons, includes, vendor cards) are
-described at the top of `scripts/build.py`. To use a Lucide icon that isn't in
+The placeholders you can use in `src/pages` (icons, includes, vendor cards,
+photos) are described in `scripts/build.py`. To use a Lucide icon that isn't in
 `src/icons` yet, download [lucide-static](https://www.npmjs.com/package/lucide-static)
 and build with `LUCIDE_ICONS=/path/to/lucide-static/icons`. Missing icons are
 copied in.
+
+### Photos
+
+The sample photos (vendor cards and profiles, the planners on the discover page,
+the sample wedding gallery) come from Unsplash, which allows free use. They are
+listed in `src/data/photos.json`, with the alt text used wherever each appears,
+and stored in `assets/img/photos` in up to three sizes:
+
+- `<name>-800.jpg` (every photo): cards, thumbnails and galleries
+- `<name>-1400.jpg`: the large view when a gallery photo is opened
+- `<name>-cover.jpg` (1600×600): the banner of a vendor profile
+
+To add or replace a photo, save its files under a new name, add an entry to
+`photos.json`, and use the name in a page (`{{photo:name}}`) or in
+`src/data/vendors.json`. The build fails if a file or an entry is missing.
+
+### Preview
 
 To preview locally:
 
@@ -123,8 +140,8 @@ other security headers.
 
 `_headers` sets:
 
-- A strict Content-Security-Policy. No page uses inline scripts or styles.
-  Images from images.unsplash.com are allowed for the sample photos.
+- A strict Content-Security-Policy. No page uses inline scripts or styles, and
+  every file comes from the site itself: nothing loads from other sites.
 - HSTS for one year, without `includeSubDomains`. Add `includeSubDomains`, and
   `preload` if you want it, once every subdomain serves HTTPS.
 - `nosniff`, frame blocking, a referrer policy and a permissions policy.
@@ -136,8 +153,7 @@ other security headers.
 - [ ] Confirm the domain in `BASE`, rebuild, and point the domain at the host with HTTPS on.
 - [ ] Set `FORM_ENDPOINT` and `connect-src`, or confirm the email fallback is what you want. Then send a test sign-up.
 - [ ] Publish a privacy policy and terms, and link them from the footer and the sign-up form. The form collects personal data, so data protection law applies (for example Nigeria's Data Protection Act 2023).
-- [ ] Replace the sample content: vendors, reviews, ratings, planners, dashboard figures and the sample wedding.
-- [ ] Self-host or replace the Unsplash photos, then remove `https://images.unsplash.com` from `img-src` in `_headers`.
+- [ ] Replace the sample content: vendors, reviews, ratings, planners, dashboard figures, the sample wedding and the sample photos (see below).
 - [ ] Set `APP_LOGIN_URL` once the product app is live. Add App Store and Google Play links to `mobile.html` once the apps ship.
 - [ ] Choose a button colour. White text on the brand orange (`#ff6b00`, `#ff6b1a`) has a contrast ratio of about 2.85:1, below the WCAG AA minimum of 4.5:1. `npm run check` reports this as a warning.
 - [ ] Add social media links to the footer, if you have them.

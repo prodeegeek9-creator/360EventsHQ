@@ -1,0 +1,89 @@
+{
+  "_about": "Sample photos from Unsplash, free to use under the Unsplash License (https://unsplash.com/license). Each is self-hosted in assets/img/photos as <name>-800.jpg, plus <name>-1400.jpg where a lightbox shows it and <name>-cover.jpg (1600x600) where a vendor profile uses it as its cover. alt is the text alternative used wherever the photo appears; source is the original.",
+  "photos": {
+    "banquet-hall": {
+      "alt": "Banquet hall with round tables, gold chairs and chandeliers",
+      "source": "https://images.unsplash.com/photo-1519167758481-83f550bb49b3"
+    },
+    "berry-cake": {
+      "alt": "Three-tier white cake decorated with strawberries and blueberries",
+      "source": "https://images.unsplash.com/photo-1535141192574-5d4897c12636"
+    },
+    "bridal-bouquet": {
+      "alt": "Bride holding a bouquet of peach and white roses",
+      "source": "https://images.unsplash.com/photo-1525258946800-98cfd641d0de"
+    },
+    "bride-sunlight": {
+      "alt": "Bride holding a bouquet of white and peach flowers beside the groom in low sunlight",
+      "source": "https://images.unsplash.com/photo-1519741497674-611481863552"
+    },
+    "buffet": {
+      "alt": "Catered buffet of salads and pastries in chafing dishes",
+      "source": "https://images.unsplash.com/photo-1555244162-803834f70033"
+    },
+    "ceremony-aisle": {
+      "alt": "Outdoor ceremony aisle lined with pink and white roses, leading to a draped arch",
+      "source": "https://images.unsplash.com/photo-1469371670807-013ccf25f16a"
+    },
+    "concert-confetti": {
+      "alt": "Confetti falling over a crowd under stage lights",
+      "source": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30"
+    },
+    "conference-audience": {
+      "alt": "Audience seated in a darkened conference hall",
+      "source": "https://images.unsplash.com/photo-1540575467063-178a50c2df87"
+    },
+    "conference-stage": {
+      "alt": "Speaker on stage in front of a large screen at a conference",
+      "source": "https://images.unsplash.com/photo-1505373877841-8d25f7d46678"
+    },
+    "dessert-table": {
+      "alt": "Dessert table with cakes, candles and flowers against a brick wall",
+      "source": "https://images.unsplash.com/photo-1478146059778-26028b07395a"
+    },
+    "floral-table": {
+      "alt": "Long wedding table with blue napkins and small flower arrangements",
+      "source": "https://images.unsplash.com/photo-1519225421980-715cb0215aed"
+    },
+    "makeup-artist": {
+      "alt": "Makeup artist applying lipstick to a client",
+      "source": "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2"
+    },
+    "marquee-banquet": {
+      "alt": "Banquet tables with sunflower centrepieces under a striped marquee",
+      "source": "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3"
+    },
+    "palm-tree-couple": {
+      "alt": "Bride and groom laughing as they walk beneath a palm tree",
+      "source": "https://images.unsplash.com/photo-1606216794074-735e91aa2c92"
+    },
+    "party-balloons": {
+      "alt": "Colourful balloons floating against a ceiling",
+      "source": "https://images.unsplash.com/photo-1530103862676-de8c9debad1d"
+    },
+    "reception-table": {
+      "alt": "Long reception table set with glassware and bright flowers",
+      "source": "https://images.unsplash.com/photo-1511795409834-ef04bbd61622"
+    },
+    "table-setting": {
+      "alt": "Table set with white plates, candles and a greenery runner, seen from above",
+      "source": "https://images.unsplash.com/photo-1522413452208-996ff3f3e740"
+    },
+    "vintage-camera": {
+      "alt": "Vintage film camera and printed photos on a map",
+      "source": "https://images.unsplash.com/photo-1452587925148-ce544e77e70d"
+    },
+    "wedding-balloons": {
+      "alt": "Bride and groom by a pool releasing white balloons as guests hold red ones",
+      "source": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc"
+    },
+    "wedding-kiss": {
+      "alt": "Bride and groom kissing as petals fall, surrounded by bridesmaids in pale blue",
+      "source": "https://images.unsplash.com/photo-1583939003579-730e3918a45a"
+    },
+    "wedding-rings": {
+      "alt": "Bride and groom’s hands showing their wedding rings, with a bouquet of peach roses",
+      "source": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6"
+    }
+  }
+}

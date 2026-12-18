@@ -8,8 +8,8 @@
 //
 //   npm run check:browser            (CHROMIUM_PATH=/path/to/chrome to use another browser)
 //
-// External images (Unsplash) are replaced with a grey placeholder so results
-// don't depend on the network.
+// The site is self-contained: a request to any other site is reported and
+// blocked, so results never depend on the network.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, extname, resolve, dirname } from 'node:path';
@@ -62,26 +62,20 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-// 1×1 grey PNG for external images
-const PLACEHOLDER = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mO8/x8AAwMB/6XqxRkAAAAASUVORK5CYII=', 'base64');
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const failures = [];
 const warnings = [];
 
 for (const vp of VIEWPORTS) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-  await context.route('**/*', (route) => {
-    const url = route.request().url();
-    if (url.startsWith(origin)) return route.continue();
-    if (route.request().resourceType() === 'image') return route.fulfill({ status: 200, contentType: 'image/png', body: PLACEHOLDER });
-    return route.abort();
-  });
+  await context.route('**/*', (route) => (route.request().url().startsWith(origin) ? route.continue() : route.abort()));
   for (const pagePath of [...PAGES, ...EXTRA]) {
     const label = `${pagePath} [${vp.name}]`;
     const page = await context.newPage();
     const problems = [];
     page.on('pageerror', (e) => problems.push(`JS error: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console error: ${m.text()}`); });
+    page.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(origin)) problems.push(`request to another site: ${r.url()}`); });
     page.on('response', (r) => {
       if (r.url().startsWith(origin) && r.status() >= 400 && !(pagePath === '404.html' && r.url().endsWith('/404.html'))) {
         problems.push(`HTTP ${r.status()}: ${r.url().replace(origin, '')}`);
