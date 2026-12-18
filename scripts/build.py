@@ -18,6 +18,7 @@ Icons are decorative (aria-hidden) unless label= is given. To add an icon that
 is not in src/icons yet, download lucide-static and run with
 LUCIDE_ICONS=/path/to/lucide-static/icons; missing icons are copied in.
 """
+import hashlib
 import html
 import json
 import os
@@ -415,6 +416,13 @@ PAGES = {
 }
 
 
+def asset(path):
+    """URL of a CSS/JS file plus a hash of its content (?v=…). The URL changes
+    whenever the file does, so _headers can let browsers cache these for a year."""
+    data = vendors_js().encode() if path == 'assets/js/vendors.js' else (ROOT / path).read_bytes()
+    return f'{path}?v={hashlib.sha256(data).hexdigest()[:10]}'
+
+
 def head(name, cfg):
     path = cfg.get('path', f'{name}.html')
     url = f'{BASE}/{path}'
@@ -424,7 +432,7 @@ def head(name, cfg):
     robots = f'\n<meta name="robots" content="{cfg["robots"]}">' if cfg.get('robots') else ''
     canonical = f'\n<link rel="canonical" href="{url}">' if cfg.get('canonical', True) else ''
     og_url = f'\n<meta property="og:url" content="{url}">' if cfg.get('canonical', True) else ''
-    scripts = ''.join(f'\n<script src="{s}" defer></script>' for s in cfg.get('scripts', []))
+    scripts = ''.join(f'\n<script src="{asset(s)}" defer></script>' for s in cfg.get('scripts', []))
     t = html.escape(cfg['title'], quote=True)
     d = html.escape(cfg['desc'], quote=True)
     return f'''<!DOCTYPE html>
@@ -439,7 +447,7 @@ def head(name, cfg):
 <meta property="og:site_name" content="360EventsHQ">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">{og_url}
-<meta property="og:image" content="{BASE}/assets/img/og-image.png">
+<meta property="og:image" content="{BASE}/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="360EventsHQ — Plan. Manage. Wow. All in one place.">
@@ -449,9 +457,9 @@ def head(name, cfg):
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 {pl}
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/site.css">{scripts}
-<script src="assets/js/site.js" defer></script>
+<link rel="stylesheet" href="{asset('assets/css/fonts.css')}">
+<link rel="stylesheet" href="{asset('assets/css/site.css')}">{scripts}
+<script src="{asset('assets/js/site.js')}" defer></script>
 </head>'''
 
 
@@ -475,6 +483,8 @@ LOCAL_URL = re.compile(r'(\s(?:href|src|action)=")(?![a-z][a-z0-9+.-]*:|#|/)')
 def render(name):
     cfg = PAGES[name]
     body = expand_data(expand_includes((SRC / f'{name}.html').read_text()), cfg)
+    # Notes for editors stay in src/: drop HTML comments (and the line they leave empty)
+    body = re.sub(r'[ \t]*<!--.*?-->[ \t]*\n?', '', body, flags=re.S)
     # {{brand}} / {{brand-sm}}: the logo link (white wordmark, for dark backgrounds)
     body = body.replace('{{brand}}', brand()).replace('{{brand-sm}}', brand(' brand-sm'))
     body = body.replace('{{form-endpoint}}', html.escape(FORM_ENDPOINT, quote=True))
@@ -512,12 +522,19 @@ def sitemap():
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(urls) + '\n</urlset>\n')
 
 
+def robots():
+    return ('# Demo and sample pages carry <meta name="robots" content="noindex">.\n'
+            'User-agent: *\nAllow: /\nDisallow: /src/\nDisallow: /scripts/\n\n'
+            f'Sitemap: {BASE}/sitemap.xml\n')
+
+
 def main(argv):
     check = '--check' in argv
     names = [a for a in argv if not a.startswith('--')] or [n for n in PAGES if (SRC / f'{n}.html').exists()]
     outputs = {f'{n}.html': render(n) for n in names}
     if not [a for a in argv if not a.startswith('--')]:
         outputs['sitemap.xml'] = sitemap()
+        outputs['robots.txt'] = robots()
         outputs['assets/js/vendors.js'] = vendors_js()
     stale = []
     for fname, text in outputs.items():

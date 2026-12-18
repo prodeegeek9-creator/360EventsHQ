@@ -10,11 +10,14 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var mqNav = window.matchMedia('(max-width: 1024px)');
   var mqFooter = window.matchMedia('(max-width: 768px)');
+  var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var CONTACT_EMAIL = 'hello@360eventshq.com';
 
   function onMq(mq, fn) {
     if (mq.addEventListener) mq.addEventListener('change', fn); else mq.addListener(fn);
   }
+  // Scrolling done by script ignores the CSS reduced-motion rules, so ask here.
+  function scrollBehavior() { return mqReduce.matches ? 'auto' : 'smooth'; }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -224,18 +227,23 @@
     });
   });
 
-  /* ------------------------------------------------------------ hero headline animation (pause/play) */
+  /* ------------------------------------------------------------ hero headline animation (pause/play)
+     It starts paused for visitors who prefer reduced motion (the CSS keeps it
+     still for them until .is-playing is set); the button switches it either way. */
   $$('[data-hero-pause]').forEach(function (btn) {
     var hero = btn.closest('.hero');
     var label = $('span', btn);
     if (!hero) return;
-    btn.addEventListener('click', function () {
-      var paused = hero.classList.toggle('is-paused');
+    function setPaused(paused) {
+      hero.classList.toggle('is-paused', paused);
+      hero.classList.toggle('is-playing', !paused);
       label.textContent = paused ? 'Play animation' : 'Pause animation';
       var old = $('svg', btn);
       if (old) old.outerHTML = svg(paused ? '<polygon points="6 3 20 12 6 21 6 3"/>' :
         '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>', 14);
-    });
+    }
+    if (mqReduce.matches) setPaused(true);
+    btn.addEventListener('click', function () { setPaused(!hero.classList.contains('is-paused')); });
   });
 
   /* ------------------------------------------------------------ billing toggle */
@@ -623,7 +631,16 @@
         history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
       }
     };
-    filters.addEventListener('submit', function (e) { e.preventDefault(); applyFilters(true); });
+    filters.addEventListener('submit', function (e) {
+      e.preventDefault();
+      applyFilters(true);
+      var heading = document.getElementById('results-title');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.scrollIntoView({ block: 'start' });
+        heading.focus({ preventScroll: true });
+      }
+    });
     filters.addEventListener('input', function () { applyFilters(true); });
     filters.addEventListener('change', function () { applyFilters(true); });
     catButtons.forEach(function (b) {
@@ -729,7 +746,7 @@
       var btn = sectionBtns.filter(function (b) { return b.getAttribute('data-section') === key; })[0];
       if (propTitle && btn) propTitle.textContent = btn.textContent.trim() + ' section';
       var target = $('[data-canvas-section="' + key + '"]', page);
-      if (scroll && target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (scroll && target) target.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     };
     sectionBtns.forEach(function (b) { b.addEventListener('click', function () { selectSection(b.getAttribute('data-section'), true); }); });
     page.addEventListener('click', function (e) {
@@ -774,7 +791,7 @@
           '<button type="button" class="bd-remove" aria-label="Remove ' + esc(name) + ' widget">' + svg(ICONS.x, 16) + '</button>';
         drop.parentNode.insertBefore(block, drop);
         $('.bd-remove', block).addEventListener('click', function () { block.remove(); toast(name + ' widget removed'); });
-        block.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        block.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
         toast(name + ' widget added to the page');
       });
     });

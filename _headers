@@ -1,0 +1,35 @@
+# HTTP headers for Netlify and Cloudflare Pages (both read this file from the
+# published folder). On other hosts, set the same headers in their config.
+#
+# Content-Security-Policy notes:
+# - Pages use no inline scripts or styles, so script-src/style-src stay 'self'.
+# - img-src allows images.unsplash.com for the sample photos. Drop it once all
+#   images are self-hosted in assets/img.
+# - If you set FORM_ENDPOINT in scripts/build.py, add that endpoint's origin to
+#   connect-src (e.g. connect-src 'self' https://formspree.io).
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://images.unsplash.com; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# CSS and JS are linked with a content hash (?v=…), so a new version always has
+# a new URL and old ones can be cached for a year. Fonts never change.
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/img/*
+  Cache-Control: public, max-age=604800
+
+# Source files are not part of the site.
+/src/*
+  X-Robots-Tag: noindex
+/scripts/*
+  X-Robots-Tag: noindex
