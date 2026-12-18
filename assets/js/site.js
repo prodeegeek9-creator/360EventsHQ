@@ -380,6 +380,8 @@
     var radiosSeen = {};
     $$('input, select, textarea', form).forEach(function (f) {
       if (f.type === 'hidden' || f.disabled || f.closest('.hp')) return;
+      // Only spaces counts as empty
+      if (f.required && (f.tagName === 'TEXTAREA' || /^(text|email|tel)$/.test(f.type)) && !f.value.trim()) f.value = '';
       if (f.type === 'radio') {
         if (radiosSeen[f.name]) return;
         radiosSeen[f.name] = true;
@@ -425,6 +427,39 @@
     });
     return lines.join('\n');
   }
+  // Free-trial requests go to the "signups" table of the Supabase project set in
+  // scripts/build.py. The database rules (supabase/migrations) let visitors add a
+  // row and nothing else, and check every value again.
+  var SIGNUP_CHOICES = {
+    role: ['planner', 'vendor', 'host', 'venue', 'other'],
+    plan: ['starter', 'professional', 'enterprise'],
+    billing: ['monthly', 'annual'],
+    interest: ['mobile']
+  };
+  function sendSignup(form, url, key) {
+    var el = form.elements;
+    function text(name) { var v = el[name] ? el[name].value.trim() : ''; return v || null; }
+    function choice(name) { var v = text(name); return SIGNUP_CHOICES[name].indexOf(v) >= 0 ? v : null; }
+    var row = {
+      full_name: text('full_name'), email: text('email'), phone: text('phone'), role: choice('role'),
+      business: text('business'), city: text('city'), message: text('message'),
+      plan: choice('plan'), billing: choice('billing'), interest: choice('interest'),
+      wants_updates: Boolean(el.updates && el.updates.checked)
+    };
+    var headers = { apikey: key, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+    if (/^eyJ/.test(key)) headers.Authorization = 'Bearer ' + key; // a legacy anon key (a JWT)
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 20000);
+    return fetch(url.replace(/\/+$/, '') + '/rest/v1/signups', {
+      method: 'POST', headers: headers, body: JSON.stringify(row), signal: controller.signal
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
   $$('form[data-form]').forEach(function (form) {
     form.setAttribute('novalidate', '');
     // Prefill selects / hidden fields from the query string (?role=vendor&plan=professional)
@@ -465,6 +500,7 @@
         if (f.getAttribute('aria-invalid') === 'true') fieldError(f, f.checkValidity() ? '' : messageFor(f));
       });
     });
+    var sending = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!validate(form)) return;
@@ -479,28 +515,38 @@
         form.reset();
         return;
       }
-      var endpoint = (form.getAttribute('data-endpoint') || '').trim();
-      var submit = $('[type="submit"]', form);
-      if (endpoint) {
-        if (submit) { submit.disabled = true; submit.setAttribute('aria-busy', 'true'); }
-        fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            showStatus(form, 'success', '<strong>Thanks' + (first ? ', ' + esc(first) : '') + '!</strong> We’ve received your details and will reply within one business day.');
+      var subject = form.getAttribute('data-subject') || 'New enquiry from 360eventshq.com';
+      var mailto = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(formSummary(form));
+      var supabaseUrl = (form.getAttribute('data-supabase-url') || '').trim();
+      if (supabaseUrl) {
+        if (sending) return;
+        sending = true;
+        var submit = $('[type="submit"]', form);
+        var label = submit.innerHTML;
+        var email = form.elements.email.value.trim();
+        submit.disabled = true;
+        submit.textContent = 'Sending…';
+        sendSignup(form, supabaseUrl, (form.getAttribute('data-supabase-key') || '').trim())
+          .then(function () {
+            form.hidden = true;
             form.reset();
+            showStatus(form, 'success', '<strong>Thanks' + (first ? ', ' + esc(first) : '') + '!</strong> We’ve got your request. ' +
+              'We’ll email you at <strong>' + esc(email) + '</strong> within one business day to set up your account.');
+          }, function () {
+            showStatus(form, 'error', '<strong>Sorry — we couldn’t send your request just now.</strong> Please try again in a minute, ' +
+              'or <a href="' + esc(mailto) + '">send it to us by email</a> instead (your details are filled in).');
           })
-          .catch(function () {
-            showStatus(form, 'error', 'Sorry — we couldn’t send that just now. Please try again, or email <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.');
-          })
-          .then(function () { if (submit) { submit.disabled = false; submit.removeAttribute('aria-busy'); } });
+          .then(function () {
+            sending = false;
+            submit.disabled = false;
+            submit.innerHTML = label;
+          });
         return;
       }
-      // No endpoint configured: hand the details to the visitor's email app.
-      var subject = form.getAttribute('data-subject') || 'New enquiry from 360eventshq.com';
-      var href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(formSummary(form));
+      // Sign-ups are not connected to a database yet: hand the details to the visitor's email app.
       showStatus(form, 'success', '<strong>Almost done' + (first ? ', ' + esc(first) : '') + '!</strong> Your email app should open with your details filled in — just press send. ' +
-        'If nothing opens, <a href="' + esc(href) + '">open the email</a> or write to <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.');
-      window.location.href = href;
+        'If nothing opens, <a href="' + esc(mailto) + '">open the email</a> or write to <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.');
+      window.location.href = mailto;
     });
   });
 

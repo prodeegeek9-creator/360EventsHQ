@@ -10,15 +10,12 @@
 //
 // The site is self-contained: a request to any other site is reported and
 // blocked, so results never depend on the network.
-import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
-import { join, extname, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { ROOT, serveSite } from './site-server.mjs';
 
 const require = createRequire(import.meta.url);
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 // Brand decision pending: white text on the brand oranges (#ff6b00 and #ff6b1a)
@@ -37,30 +34,8 @@ const PAGES = readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
 const EXTRA = ['vendor.html?id=tasty-bites-catering', 'get-started.html?plan=professional&billing=annual', 'marketplace.html?category=photography'];
 const VIEWPORTS = [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone', width: 390, height: 844 }];
 
-const csp = (readFileSync(join(ROOT, '_headers'), 'utf8').match(/^\s*Content-Security-Policy:\s*(.+)$/m) || [])[1];
-if (!csp) throw new Error('No Content-Security-Policy found in _headers');
-const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
-  '.xml': 'application/xml', '.txt': 'text/plain', '.webmanifest': 'application/manifest+json',
-};
-
-const server = createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (path === '/__axe.min.js') { // served same-origin so the page's CSP allows it
-    res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(AXE);
-    return;
-  }
-  let file = join(ROOT, path);
-  if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  const found = existsSync(file);
-  if (!found) file = join(ROOT, '404.html');
-  res.writeHead(found ? 200 : 404, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Content-Security-Policy': csp });
-  res.end(readFileSync(file));
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const origin = `http://127.0.0.1:${server.address().port}`;
+// axe is served from the site itself, so the page's CSP allows it
+const { origin, close } = await serveSite({ extra: { '/__axe.min.js': ['text/javascript', AXE] } });
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const failures = [];
@@ -128,7 +103,7 @@ for (const vp of VIEWPORTS) {
   await context.close();
 }
 await browser.close();
-server.close();
+await close();
 
 const total = (PAGES.length + EXTRA.length) * VIEWPORTS.length;
 if (warnings.length) {

@@ -3,5 +3,6 @@ User-agent: *
 Allow: /
 Disallow: /src/
 Disallow: /scripts/
+Disallow: /supabase/
 
 Sitemap: https://360eventshq.com/sitemap.xml

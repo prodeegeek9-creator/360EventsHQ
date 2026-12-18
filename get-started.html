@@ -25,7 +25,7 @@
 <link rel="preload" href="assets/fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=fdb7b7e59f">
 <link rel="stylesheet" href="assets/css/site.css?v=6a3e37d7a1">
-<script src="assets/js/site.js?v=f1f74818a6" defer></script>
+<script src="assets/js/site.js?v=4f35abf5dd" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -76,21 +76,21 @@
         <p class="page-lead">Tell us a little about you and your events. We’ll set up your account and help you get your first event live — no credit card required.</p>
         <p class="gs-plan-note" data-plan-summary hidden></p>
 
-        <form class="form gs-form" data-form="signup" data-prefill data-endpoint="" data-subject="New 360EventsHQ free trial request">
+        <form class="form gs-form" data-form="signup" data-prefill data-supabase-url="" data-supabase-key="" data-subject="New 360EventsHQ free trial request">
           <div class="form-row">
             <div class="field">
               <label for="gs-name">Full name <span class="req" aria-hidden="true">*</span></label>
-              <input class="input" id="gs-name" name="full_name" type="text" autocomplete="name" required data-label="Full name">
+              <input class="input" id="gs-name" name="full_name" type="text" autocomplete="name" maxlength="120" required data-label="Full name">
             </div>
             <div class="field">
               <label for="gs-email">Email <span class="req" aria-hidden="true">*</span></label>
-              <input class="input" id="gs-email" name="email" type="email" autocomplete="email" required data-label="Email">
+              <input class="input" id="gs-email" name="email" type="email" autocomplete="email" maxlength="254" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" data-pattern-message="Please enter a valid email address, like name@example.com." required data-label="Email">
             </div>
           </div>
           <div class="form-row">
             <div class="field">
               <label for="gs-phone">Phone or WhatsApp</label>
-              <input class="input" id="gs-phone" name="phone" type="tel" autocomplete="tel" placeholder="+234 801 234 5678" data-label="Phone">
+              <input class="input" id="gs-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+234 801 234 5678" data-label="Phone">
             </div>
             <div class="field">
               <label for="gs-role">I am… <span class="req" aria-hidden="true">*</span></label>
@@ -107,11 +107,11 @@
           <div class="form-row">
             <div class="field">
               <label for="gs-business">Business name</label>
-              <input class="input" id="gs-business" name="business" type="text" autocomplete="organization" data-label="Business name">
+              <input class="input" id="gs-business" name="business" type="text" autocomplete="organization" maxlength="120" data-label="Business name">
             </div>
             <div class="field">
               <label for="gs-city">City</label>
-              <input class="input" id="gs-city" name="city" type="text" autocomplete="address-level2" list="gs-cities" data-label="City">
+              <input class="input" id="gs-city" name="city" type="text" autocomplete="address-level2" maxlength="80" list="gs-cities" data-label="City">
               <datalist id="gs-cities">
                 <option value="Lagos"></option>
                 <option value="Abuja"></option>
@@ -124,7 +124,7 @@
           </div>
           <div class="field">
             <label for="gs-message">Tell us about your events</label>
-            <textarea class="textarea" id="gs-message" name="message" data-label="About their events" placeholder="What kind of events do you run, and roughly how many a year?"></textarea>
+            <textarea class="textarea" id="gs-message" name="message" maxlength="2000" data-label="About their events" placeholder="What kind of events do you run, and roughly how many a year?"></textarea>
           </div>
           <input type="hidden" name="plan" data-label="Plan">
           <input type="hidden" name="billing" data-label="Billing">

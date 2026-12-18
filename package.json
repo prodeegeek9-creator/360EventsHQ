@@ -5,11 +5,12 @@
   "scripts": {
     "build": "python3 scripts/build.py",
     "serve": "python3 -m http.server 8080",
-    "check": "npm run check:build && npm run check:html && npm run check:links && npm run check:browser",
+    "check": "npm run check:build && npm run check:html && npm run check:links && npm run check:browser && npm run check:forms",
     "check:build": "python3 scripts/build.py --check",
     "check:html": "html-validate \"*.html\"",
     "check:links": "node scripts/check-links.mjs",
-    "check:browser": "node scripts/check-browser.mjs"
+    "check:browser": "node scripts/check-browser.mjs",
+    "check:forms": "node scripts/check-forms.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

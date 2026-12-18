@@ -20,6 +20,8 @@ Icons are decorative (aria-hidden) unless label= is given. To add an icon that
 is not in src/icons yet, download lucide-static and run with
 LUCIDE_ICONS=/path/to/lucide-static/icons; missing icons are copied in.
 """
+import base64
+import functools
 import hashlib
 import html
 import json
@@ -41,11 +43,17 @@ BASE = 'https://360eventshq.com'
 # navigation shows a "Live demo" link to the sample dashboard instead.
 APP_LOGIN_URL = None
 
-# URL that receives the sign-up form (get-started.html) as a POST of form
-# fields, e.g. a Formspree/Basin/Getform endpoint or your own API. While it is
-# empty, submitting opens the visitor's email app with the details filled in,
-# addressed to CONTACT_EMAIL in assets/js/site.js.
-FORM_ENDPOINT = ''
+# The Supabase project that stores free-trial requests from get-started.html
+# (see "Sign-ups" in README.md). SUPABASE_URL is the project URL, such as
+# https://abcdefghijklmnop.supabase.co, and SUPABASE_KEY its publishable key
+# (sb_publishable_..., or the legacy anon key). Both end up in the page and are
+# public by design: the database rules in supabase/migrations decide what
+# visitors can do. Never use the secret or service_role key; the build refuses
+# it. Add SUPABASE_URL to connect-src in _headers too (the build checks).
+# While SUPABASE_URL is empty, submitting the form opens the visitor's email
+# app instead, addressed to CONTACT_EMAIL in assets/js/site.js.
+SUPABASE_URL = ''
+SUPABASE_KEY = ''
 
 # ---------------------------------------------------------------- icons
 _icon_cache = {}
@@ -550,6 +558,50 @@ def expand_includes(text):
 LOCAL_URL = re.compile(r'(\s(?:href|src|action)=")(?![a-z][a-z0-9+.-]*:|#|/)')
 
 
+def jwt_role(key):
+    """The "role" claim of a legacy Supabase key (a JWT), or None."""
+    parts = key.split('.')
+    if len(parts) != 3:
+        return None
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(parts[1] + '=' * (-len(parts[1]) % 4)))
+    except ValueError:
+        return None
+    return claims.get('role') if isinstance(claims, dict) else None
+
+
+def csp_sources(directive):
+    """The sources _headers allows for one Content-Security-Policy directive."""
+    m = re.search(r'^\s*Content-Security-Policy:\s*(.+)$', (ROOT / '_headers').read_text(), re.M)
+    directives = {p.split()[0]: p.split()[1:] for p in (m.group(1).split(';') if m else []) if p.split()}
+    return directives.get(directive, directives.get('default-src', []))
+
+
+@functools.lru_cache(maxsize=None)
+def supabase_config():
+    """SUPABASE_URL and SUPABASE_KEY, checked: a mistake here would break the
+    sign-up form, or worse, publish a key with full access to the database."""
+    url, key = SUPABASE_URL.strip().rstrip('/'), SUPABASE_KEY.strip()
+    if not url and not key:
+        return '', ''
+    problems = []
+    if not re.fullmatch(r'https://[a-z0-9-]+(\.[a-z0-9-]+)+', url):
+        problems.append(f'SUPABASE_URL should be the project URL, like https://abcdefghijklmnop.supabase.co (it is {url!r})')
+    if not key:
+        problems.append("SUPABASE_KEY is empty: use the project's publishable key (sb_publishable_...)")
+    elif key.startswith('sb_secret_') or jwt_role(key) == 'service_role':
+        problems.append('SUPABASE_KEY is a secret key, which would give every visitor full access to the '
+                        'database. Use the publishable key (sb_publishable_...) instead, and if the secret key '
+                        'was ever committed or deployed, rotate it in the Supabase dashboard (Settings > API Keys)')
+    elif not (key.startswith('sb_publishable_') or jwt_role(key) == 'anon'):
+        problems.append('SUPABASE_KEY should be the publishable key (sb_publishable_...) or the legacy anon key')
+    if url and url not in csp_sources('connect-src'):
+        problems.append(f"browsers will block the form's requests until _headers allows them: add {url} to connect-src")
+    if problems:
+        raise SystemExit('Sign-up settings in scripts/build.py:\n  - ' + '\n  - '.join(problems))
+    return url, key
+
+
 def render(name):
     cfg = PAGES[name]
     body = expand_photos(expand_data(expand_includes((SRC / f'{name}.html').read_text()), cfg))
@@ -557,7 +609,9 @@ def render(name):
     body = re.sub(r'[ \t]*<!--.*?-->[ \t]*\n?', '', body, flags=re.S)
     # {{brand}} / {{brand-sm}}: the logo link (white wordmark, for dark backgrounds)
     body = body.replace('{{brand}}', brand()).replace('{{brand-sm}}', brand(' brand-sm'))
-    body = body.replace('{{form-endpoint}}', html.escape(FORM_ENDPOINT, quote=True))
+    # {{supabase-url}} / {{supabase-key}}: where the sign-up form sends requests (empty: email)
+    url, key = supabase_config()
+    body = body.replace('{{supabase-url}}', html.escape(url, quote=True)).replace('{{supabase-key}}', html.escape(key, quote=True))
     ctx = Ctx(name, cfg.get('section', name))
     parts = [head(name, cfg)]
     bc = cfg.get('body_class')
@@ -594,12 +648,12 @@ def sitemap():
 
 def robots():
     return ('# Demo and sample pages carry <meta name="robots" content="noindex">.\n'
-            'User-agent: *\nAllow: /\nDisallow: /src/\nDisallow: /scripts/\n\n'
+            'User-agent: *\nAllow: /\nDisallow: /src/\nDisallow: /scripts/\nDisallow: /supabase/\n\n'
             f'Sitemap: {BASE}/sitemap.xml\n')
 
 
 # What --dist copies next to the built pages: everything a visitor can request.
-# src/, scripts/, node_modules/ and the npm files stay out of the deployment.
+# src/, scripts/, supabase/, node_modules/ and the npm files stay out of the deployment.
 PUBLIC = ['assets', 'favicon.ico', 'site.webmanifest', 'robots.txt', 'sitemap.xml', '_headers']
 DIST = ROOT / 'dist'
 DIST_MARK = '.built-by-build-py'
